@@ -5,6 +5,7 @@ import '../wishlist/wishlist_screen.dart';
 import '../profile/profile_screen.dart';
 import '../bookings/my_bookings_screen.dart';
 import '../budget/smart_tour_finder_screen.dart';
+import '../budget/ai_conversation_screen.dart';
 
 const Color homePrimary = Color(0xFF102C35);
 const Color homeAccent = Color(0xFF18A999);
@@ -65,7 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => const SmartTourFinderScreen(),
+              builder: (context) => const AIConversationScreen(),
             ),
           );
         },
