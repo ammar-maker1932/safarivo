@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'signup_screen.dart';
 import '../home/home_screen.dart';
+import '../../services/auth_service.dart';
 
 const Color primaryColor = Color(0xFF102C35);
 const Color accentColor = Color(0xFF18A999);
@@ -17,9 +18,65 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   bool isPasswordVisible = false;
+  bool isLoading = false;
+  final AuthService authService = AuthService();
 
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+
+  Future<void> _login() async {
+    if (emailController.text.trim().isEmpty ||
+        passwordController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter email and password')),
+      );
+      return;
+    }
+
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      await authService.signIn(
+        email: emailController.text,
+        password: passwordController.text,
+      );
+
+      if (!mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const HomeScreen(),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      String message = 'Login failed. Please try again.';
+
+      if (e.toString().contains('invalid-credential')) {
+        message = 'Invalid email or password.';
+      } else if (e.toString().contains('user-not-found')) {
+        message = 'No account found with this email.';
+      } else if (e.toString().contains('wrong-password')) {
+        message = 'Incorrect password.';
+      } else if (e.toString().contains('invalid-email')) {
+        message = 'Please enter a valid email.';
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -261,17 +318,17 @@ class _LoginScreenState extends State<LoginScreen> {
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-
-        onPressed: () {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const HomeScreen(),
-            ),
-          );
-        },
-
-        child: const Text(
+        onPressed: isLoading ? null : _login,
+        child: isLoading
+            ? const SizedBox(
+          height: 22,
+          width: 22,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: Colors.white,
+          ),
+        )
+            : const Text(
           'Sign In',
           style: TextStyle(
             fontSize: 15,

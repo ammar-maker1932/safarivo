@@ -1,5 +1,7 @@
 
 import 'package:flutter/material.dart';
+import '../../services/auth_service.dart';
+import '../home/home_screen.dart';
 
 const Color signupPrimary = Color(0xFF102C35);
 const Color signupAccent = Color(0xFF18A999);
@@ -14,6 +16,9 @@ class SignupScreen extends StatefulWidget {
 
 class _SignupScreenState extends State<SignupScreen> {
   bool isPasswordVisible = false;
+  bool isLoading = false;
+
+  final AuthService authService = AuthService();
 
   final nameController = TextEditingController();
   final emailController = TextEditingController();
@@ -25,6 +30,75 @@ class _SignupScreenState extends State<SignupScreen> {
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _signup() async {
+    final name = nameController.text.trim();
+    final email = emailController.text.trim();
+    final password = passwordController.text;
+
+    if (name.isEmpty || email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please fill in all fields.')),
+      );
+      return;
+    }
+
+    if (password.length < 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Password must be at least 6 characters.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      final credential = await authService.signUp(
+        email: email,
+        password: password,
+      );
+
+      await credential.user?.updateDisplayName(name);
+
+      if (!mounted) return;
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const HomeScreen(),
+        ),
+            (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      String message = 'Account creation failed. Please try again.';
+
+      if (e.toString().contains('email-already-in-use')) {
+        message = 'This email is already registered.';
+      } else if (e.toString().contains('weak-password')) {
+        message = 'Please choose a stronger password.';
+      } else if (e.toString().contains('invalid-email')) {
+        message = 'Please enter a valid email address.';
+      } else if (e.toString().contains('network-request-failed')) {
+        message = 'Network error. Please check your internet.';
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -84,6 +158,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       ),
                     ),
                     const SizedBox(height: 34),
+
                     _buildLabel('Full name'),
                     const SizedBox(height: 10),
                     _buildField(
@@ -91,15 +166,20 @@ class _SignupScreenState extends State<SignupScreen> {
                       hint: 'Your full name',
                       icon: Icons.person_outline_rounded,
                     ),
+
                     const SizedBox(height: 22),
+
                     _buildLabel('Email address'),
                     const SizedBox(height: 10),
                     _buildField(
                       controller: emailController,
                       hint: 'Enter your email',
                       icon: Icons.mail_outline_rounded,
+                      keyboardType: TextInputType.emailAddress,
                     ),
+
                     const SizedBox(height: 22),
+
                     _buildLabel('Password'),
                     const SizedBox(height: 10),
                     TextField(
@@ -123,7 +203,9 @@ class _SignupScreenState extends State<SignupScreen> {
                         ),
                       ),
                     ),
+
                     const SizedBox(height: 30),
+
                     SizedBox(
                       width: double.infinity,
                       height: 56,
@@ -135,16 +217,17 @@ class _SignupScreenState extends State<SignupScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Account creation will be connected to Firebase later.',
-                              ),
-                            ),
-                          );
-                        },
-                        child: const Text(
+                        onPressed: isLoading ? null : _signup,
+                        child: isLoading
+                            ? const SizedBox(
+                          height: 22,
+                          width: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                            : const Text(
                           'Create Account',
                           style: TextStyle(
                             fontSize: 15,
@@ -153,7 +236,9 @@ class _SignupScreenState extends State<SignupScreen> {
                         ),
                       ),
                     ),
+
                     const SizedBox(height: 30),
+
                     Center(
                       child: Wrap(
                         alignment: WrapAlignment.center,
@@ -204,9 +289,11 @@ class _SignupScreenState extends State<SignupScreen> {
     required TextEditingController controller,
     required String hint,
     required IconData icon,
+    TextInputType keyboardType = TextInputType.text,
   }) {
     return TextField(
       controller: controller,
+      keyboardType: keyboardType,
       decoration: _decoration(hint: hint, icon: icon),
     );
   }

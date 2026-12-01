@@ -1,8 +1,15 @@
-
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 import 'screens/auth/login_screen.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
   runApp(const SafarivoApp());
 }
 
@@ -39,9 +46,7 @@ class WelcomeScreen extends StatelessWidget {
 
             return Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: 1100,
-                ),
+                constraints: const BoxConstraints(maxWidth: 1100),
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: isWide
@@ -160,7 +165,6 @@ class WelcomeScreen extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       height: 56,
-
       child: FilledButton(
         style: FilledButton.styleFrom(
           backgroundColor: const Color(0xFF18A999),
@@ -169,7 +173,6 @@ class WelcomeScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
           ),
         ),
-
         onPressed: () {
           Navigator.push(
             context,
@@ -178,7 +181,6 @@ class WelcomeScreen extends StatelessWidget {
             ),
           );
         },
-
         child: const Text(
           'Get Started',
           style: TextStyle(
@@ -187,7 +189,6 @@ class WelcomeScreen extends StatelessWidget {
           ),
         ),
       ),
-
     );
   }
 }
