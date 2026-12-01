@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "811249632550",
+    "project_id": "safarivo",
+    "storage_bucket": "safarivo.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:811249632550:android:58d68d85e21984b34cade7",
+        "android_client_info": {
+          "package_name": "com.example.safarivo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDDslUKPbHRvIidIPKdoHrJo6ler5sEHnw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
