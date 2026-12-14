@@ -1,11 +1,7 @@
-
 import 'package:flutter/material.dart';
-import '../home/home_screen.dart';
 
-const Color confirmationPrimary = Color(0xFF102C35);
-const Color confirmationAccent = Color(0xFF18A999);
-const Color confirmationBackground = Color(0xFFF7F7F2);
-const Color confirmationMuted = Color(0xFF778387);
+import '../../theme/app_theme.dart';
+import '../home/home_screen.dart';
 
 class BookingConfirmationScreen extends StatelessWidget {
   final Map<String, String> tour;
@@ -32,27 +28,21 @@ class BookingConfirmationScreen extends StatelessWidget {
   }
 
   String formatPrice(int price) {
-    return 'Rs. ${price.toString().replaceAllMapped(
-      RegExp(r'(\d)(?=(\d{3})+$)'),
-          (match) => '${match[1]},',
-    )}';
+    return 'PKR ${price.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (match) => '${match[1]},')}';
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: confirmationBackground,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: confirmationBackground,
-        foregroundColor: confirmationPrimary,
+        backgroundColor: AppColors.background,
+        foregroundColor: AppColors.forestGreen,
         elevation: 0,
         automaticallyImplyLeading: false,
         title: const Text(
           'Booking Summary',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
       ),
       body: SafeArea(
@@ -103,9 +93,7 @@ class BookingConfirmationScreen extends StatelessWidget {
                       children: [
                         _infoRow(
                           'Price per person',
-                          formatPrice(
-                            totalPrice ~/ travellers,
-                          ),
+                          formatPrice(totalPrice ~/ travellers),
                         ),
                         const SizedBox(height: 12),
                         _infoRow('Travellers', '$travellers'),
@@ -127,7 +115,7 @@ class BookingConfirmationScreen extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: confirmationAccent.withValues(alpha: 0.08),
+                      color: AppColors.emerald.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Row(
@@ -135,7 +123,7 @@ class BookingConfirmationScreen extends StatelessWidget {
                       children: [
                         Icon(
                           Icons.info_outline,
-                          color: confirmationAccent,
+                          color: AppColors.emerald,
                           size: 20,
                         ),
                         SizedBox(width: 10),
@@ -143,7 +131,7 @@ class BookingConfirmationScreen extends StatelessWidget {
                           child: Text(
                             'This is a demo booking summary. Your reservation has not been submitted to a tour operator, and no payment has been made.',
                             style: TextStyle(
-                              color: confirmationPrimary,
+                              color: AppColors.forestGreen,
                               fontSize: 12,
                               height: 1.5,
                             ),
@@ -164,11 +152,11 @@ class BookingConfirmationScreen extends StatelessWidget {
                           MaterialPageRoute(
                             builder: (context) => const HomeScreen(),
                           ),
-                              (route) => false,
+                          (route) => false,
                         );
                       },
                       style: FilledButton.styleFrom(
-                        backgroundColor: confirmationPrimary,
+                        backgroundColor: AppColors.forestGreen,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
@@ -200,12 +188,12 @@ class BookingConfirmationScreen extends StatelessWidget {
             width: 76,
             height: 76,
             decoration: BoxDecoration(
-              color: confirmationAccent.withValues(alpha: 0.12),
+              color: AppColors.emerald.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             child: const Icon(
               Icons.receipt_long_outlined,
-              color: confirmationAccent,
+              color: AppColors.emerald,
               size: 36,
             ),
           ),
@@ -214,7 +202,7 @@ class BookingConfirmationScreen extends StatelessWidget {
             'Your Booking Summary',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: confirmationPrimary,
+              color: AppColors.forestGreen,
               fontSize: 23,
               fontWeight: FontWeight.w700,
             ),
@@ -223,10 +211,7 @@ class BookingConfirmationScreen extends StatelessWidget {
           const Text(
             'Review the details you entered below.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: confirmationMuted,
-              fontSize: 14,
-            ),
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
           ),
         ],
       ),
@@ -237,7 +222,7 @@ class BookingConfirmationScreen extends StatelessWidget {
     return Text(
       title,
       style: const TextStyle(
-        color: confirmationPrimary,
+        color: AppColors.forestGreen,
         fontSize: 17,
         fontWeight: FontWeight.w700,
       ),
@@ -278,7 +263,7 @@ class BookingConfirmationScreen extends StatelessWidget {
                 Text(
                   tour['name'] ?? 'Tour',
                   style: const TextStyle(
-                    color: confirmationPrimary,
+                    color: AppColors.forestGreen,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -287,7 +272,7 @@ class BookingConfirmationScreen extends StatelessWidget {
                 Text(
                   tour['location'] ?? '',
                   style: const TextStyle(
-                    color: confirmationMuted,
+                    color: AppColors.textSecondary,
                     fontSize: 13,
                   ),
                 ),
@@ -295,7 +280,7 @@ class BookingConfirmationScreen extends StatelessWidget {
                 Text(
                   tour['category'] ?? '',
                   style: const TextStyle(
-                    color: confirmationAccent,
+                    color: AppColors.emerald,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -316,17 +301,11 @@ class BookingConfirmationScreen extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Column(
-        children: rows,
-      ),
+      child: Column(children: rows),
     );
   }
 
-  Widget _infoRow(
-      String label,
-      String value, {
-        bool isTotal = false,
-      }) {
+  Widget _infoRow(String label, String value, {bool isTotal = false}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
@@ -336,7 +315,9 @@ class BookingConfirmationScreen extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                color: isTotal ? confirmationPrimary : confirmationMuted,
+                color: isTotal
+                    ? AppColors.forestGreen
+                    : AppColors.textSecondary,
                 fontSize: isTotal ? 15 : 13,
                 fontWeight: isTotal ? FontWeight.w700 : FontWeight.w400,
               ),
@@ -348,7 +329,7 @@ class BookingConfirmationScreen extends StatelessWidget {
               value,
               textAlign: TextAlign.end,
               style: TextStyle(
-                color: isTotal ? confirmationAccent : confirmationPrimary,
+                color: isTotal ? AppColors.emerald : AppColors.forestGreen,
                 fontSize: isTotal ? 17 : 13,
                 fontWeight: FontWeight.w700,
               ),
