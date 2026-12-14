@@ -12,7 +12,12 @@
           "package_name": "com.example.safarivo"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "811249632550-92gom7d3281ianmuoh3kquar9ahfffa6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDDslUKPbHRvIidIPKdoHrJo6ler5sEHnw"
@@ -20,7 +25,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "811249632550-92gom7d3281ianmuoh3kquar9ahfffa6.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
