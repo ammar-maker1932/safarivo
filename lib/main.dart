@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
 import 'firebase_options.dart';
 import 'screens/auth/login_screen.dart';
+import 'screens/home/home_screen.dart';
+import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   runApp(const SafarivoApp());
 }
@@ -21,14 +23,29 @@ class SafarivoApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Safarivo',
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF18A999),
-        ),
-        scaffoldBackgroundColor: const Color(0xFFF5F7F4),
-      ),
-      home: const WelcomeScreen(),
+      theme: AppTheme.lightTheme,
+      home: const AuthGate(),
+    );
+  }
+}
+
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        return snapshot.data == null
+            ? const WelcomeScreen()
+            : const HomeScreen();
+      },
     );
   }
 }
@@ -36,213 +53,191 @@ class SafarivoApp extends StatelessWidget {
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
+  static const String _bgImage =
+      'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80';
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= 700;
-
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1100),
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: isWide
-                      ? _buildWideLayout(context)
-                      : _buildMobileLayout(context),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMobileLayout(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildLogo(),
-        const Spacer(),
-        _buildTravelIllustration(),
-        const SizedBox(height: 35),
-        _buildWelcomeText(),
-        const SizedBox(height: 28),
-        _buildGetStartedButton(context),
-        const SizedBox(height: 16),
-        const Center(
-          child: Text(
-            'Discover. Explore. Experience.',
-            style: TextStyle(color: Colors.grey),
-          ),
-        ),
-        const SizedBox(height: 15),
-      ],
-    );
-  }
-
-  Widget _buildWideLayout(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _buildLogo(),
-              const Spacer(),
-              _buildWelcomeText(),
-              const SizedBox(height: 30),
-              _buildGetStartedButton(context),
-              const Spacer(),
-            ],
-          ),
-        ),
-        const SizedBox(width: 35),
-        const Expanded(
-          child: _TravelIllustration(),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildLogo() {
-    return const Row(
-      children: [
-        Icon(
-          Icons.explore,
-          color: Color(0xFF18A999),
-          size: 32,
-        ),
-        SizedBox(width: 8),
-        Text(
-          'safarivo.',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF102C35),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTravelIllustration() {
-    return const _TravelIllustration();
-  }
-
-  Widget _buildWelcomeText() {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Your next journey\nstarts here.',
-          style: TextStyle(
-            fontSize: 38,
-            height: 1.15,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF102C35),
-          ),
-        ),
-        SizedBox(height: 16),
-        Text(
-          'Explore beautiful destinations, discover amazing '
-              'tour packages and create unforgettable memories.',
-          style: TextStyle(
-            fontSize: 16,
-            height: 1.6,
-            color: Color(0xFF66777A),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildGetStartedButton(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: FilledButton(
-        style: FilledButton.styleFrom(
-          backgroundColor: const Color(0xFF18A999),
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const LoginScreen(),
-            ),
-          );
-        },
-        child: const Text(
-          'Get Started',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TravelIllustration extends StatelessWidget {
-  const _TravelIllustration();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 300,
-      width: double.infinity,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFFB9E7DF),
-            Color(0xFF18A999),
-            Color(0xFF102C35),
-          ],
-        ),
-      ),
-      child: Stack(
-        alignment: Alignment.center,
+      backgroundColor: AppColors.forestGreen,
+      body: Stack(
+        fit: StackFit.expand,
         children: [
-          Positioned(
-            top: 25,
-            right: 30,
-            child: Icon(
-              Icons.wb_sunny_rounded,
-              color: Colors.white.withValues(alpha: 0.85),
-              size: 55,
+          // Background Image with Fallback
+          Image.network(
+            _bgImage,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) =>
+                Container(color: AppColors.forestGreen),
+          ),
+
+          // Dark Gradient Overlay matching design language
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: [0.0, 0.4, 0.85, 1.0],
+                colors: [
+                  Color(0x77000000),
+                  Color(0x991B3B2B),
+                  Color(0xF51B3B2B),
+                  Color(0xFF1B3B2B),
+                ],
+              ),
             ),
           ),
-          const Icon(
-            Icons.landscape_rounded,
-            size: 175,
-            color: Colors.white,
-          ),
-          const Positioned(
-            bottom: 30,
-            child: Text(
-              'EXPLORE THE WORLD',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 3,
-                fontSize: 14,
+
+          // Content Layer
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(),
+                  const Spacer(),
+                  _buildHeroTypography(),
+                  const SizedBox(height: 32),
+                  _buildCTAButton(context),
+                  const SizedBox(height: 20),
+                ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Row(
+          children: [
+            Transform.rotate(
+              angle: -0.2,
+              child: const Icon(
+                Icons.near_me_rounded,
+                color: Colors.white,
+                size: 26,
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Text(
+              'Safarivo',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                letterSpacing: -0.5,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.15),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.segment_rounded,
+            color: Colors.white,
+            size: 22,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHeroTypography() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Go beyond\nthe map.',
+          style: TextStyle(
+            fontSize: 46,
+            height: 1.08,
+            fontWeight: FontWeight.w800,
+            fontFamily: 'serif',
+            color: Colors.white,
+            letterSpacing: -1.0,
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          'Discover places that stay with\nyou forever.',
+          style: TextStyle(
+            fontSize: 16,
+            height: 1.45,
+            color: Colors.white.withValues(alpha: 0.85),
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCTAButton(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      height: 62,
+      padding: const EdgeInsets.only(left: 20, right: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(35),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.2),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const LoginScreen()),
+          );
+        },
+        borderRadius: BorderRadius.circular(35),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.search_rounded,
+              color: AppColors.textSecondary,
+              size: 22,
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                'Where to next?',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            Container(
+              width: 46,
+              height: 46,
+              decoration: const BoxDecoration(
+                color: AppColors.forestGreen,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.arrow_forward_rounded,
+                color: Colors.white,
+                size: 22,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
