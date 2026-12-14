@@ -1,16 +1,12 @@
-
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
+import '../../data/tour_data.dart';
 import '../tours/explore_screen.dart';
+import '../tours/tour_details_screen.dart';
 import '../wishlist/wishlist_screen.dart';
 import '../profile/profile_screen.dart';
 import '../bookings/my_bookings_screen.dart';
-import '../budget/smart_tour_finder_screen.dart';
 import '../budget/ai_conversation_screen.dart';
-
-const Color homePrimary = Color(0xFF102C35);
-const Color homeAccent = Color(0xFF18A999);
-const Color homeBackground = Color(0xFFF7F7F2);
-const Color homeMuted = Color(0xFF778387);
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -22,630 +18,550 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int selectedIndex = 0;
 
-  final destinations = [
-    {
-      'name': 'Hunza Valley',
-      'country': 'Gilgit-Baltistan',
-      'image':
-      'https://images.unsplash.com/photo-1501785888041-af3ef285b470',
-    },
-    {
-      'name': 'Skardu',
-      'country': 'Gilgit-Baltistan',
-      'image':
-      'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b',
-    },
-    {
-      'name': 'Naran',
-      'country': 'Khyber Pakhtunkhwa',
-      'image':
-      'https://images.unsplash.com/photo-1470770841072-f978cf4d019e',
-    },
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: homeBackground,
-      body: selectedIndex == 0
-          ? SafeArea(child: _buildHomeContent())
-          : selectedIndex == 1
-          ? const ExploreScreen()
-          : selectedIndex == 2
-          ? const MyBookingsScreen()
-          : const ProfileScreen(),
+      backgroundColor: AppColors.background,
+      body: IndexedStack(
+        index: selectedIndex,
+        children: [
+          _buildHomeView(),
+          const ExploreScreen(),
+          const MyBookingsScreen(),
+          const WishlistScreen(),
+          const ProfileScreen(),
+        ],
+      ),
       floatingActionButton: selectedIndex == 0
-          ? FloatingActionButton(
-        backgroundColor: homeAccent,
-        foregroundColor: Colors.white,
-        elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const AIConversationScreen(),
-            ),
-          );
-        },
-        child: const Icon(
-          Icons.auto_awesome_rounded,
-          size: 25,
-        ),
-      )
+          ? FloatingActionButton.extended(
+              backgroundColor: AppColors.forestGreen,
+              foregroundColor: Colors.white,
+              elevation: 4,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(30),
+              ),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const AIConversationScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.auto_awesome_rounded, size: 20),
+              label: const Text(
+                'AI Assistant',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            )
           : null,
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 20,
+              offset: const Offset(0, -4),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildNavItem(0, Icons.home_outlined, Icons.home_rounded, 'Home'),
+                _buildNavItem(1, Icons.explore_outlined, Icons.explore_rounded, 'Explore'),
+                _buildNavItem(2, Icons.work_outline_rounded, Icons.work_rounded, 'Trips'),
+                _buildNavItem(3, Icons.favorite_outline_rounded, Icons.favorite_rounded, 'Saved'),
+                _buildNavItem(4, Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
-      floatingActionButtonLocation:
-      FloatingActionButtonLocation.endFloat,
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: Colors.white,
-        indicatorColor: const Color(0xFFDDF2EB),
-        selectedIndex: selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() {
-            selectedIndex = index;
-          });
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Home',
+  Widget _buildNavItem(int index, IconData unselectedIcon, IconData selectedIcon, String label) {
+    final isSelected = selectedIndex == index;
+    return InkWell(
+      onTap: () {
+        setState(() {
+          selectedIndex = index;
+        });
+      },
+      borderRadius: BorderRadius.circular(20),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.forestGreen : Colors.transparent,
+          borderRadius: BorderRadius.circular(25),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              isSelected ? selectedIcon : unselectedIcon,
+              color: isSelected ? Colors.white : AppColors.textSecondary,
+              size: 22,
+            ),
+            if (isSelected) ...[
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHomeView() {
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          _buildDarkHeroHeader(),
+          _buildOffWhiteBodyContent(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDarkHeroHeader() {
+    return Container(
+      color: AppColors.forestGreen,
+      padding: const EdgeInsets.only(top: 50, left: 22, right: 22, bottom: 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header Top Bar
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Transform.rotate(
+                    angle: -0.2,
+                    child: const Icon(
+                      Icons.near_me_rounded,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Safarivo',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.segment_rounded,
+                  color: Colors.white,
+                  size: 22,
+                ),
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            selectedIcon: Icon(Icons.explore),
-            label: 'Explore',
+          const SizedBox(height: 28),
+
+          // Display Headline
+          const Text(
+            'Go beyond\nthe map.',
+            style: TextStyle(
+              fontSize: 38,
+              height: 1.1,
+              fontWeight: FontWeight.w800,
+              fontFamily: 'serif',
+              color: Colors.white,
+              letterSpacing: -0.8,
+            ),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.luggage_outlined),
-            selectedIcon: Icon(Icons.luggage),
-            label: 'Bookings',
+          const SizedBox(height: 10),
+          Text(
+            'Discover places that stay with you forever.',
+            style: TextStyle(
+              fontSize: 14,
+              color: Colors.white.withValues(alpha: 0.8),
+            ),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
+          const SizedBox(height: 24),
+
+          // Floating Search Bar inside dark header
+          Container(
+            height: 58,
+            padding: const EdgeInsets.only(left: 18, right: 6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.15),
+                  blurRadius: 15,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: InkWell(
+              onTap: () {
+                setState(() {
+                  selectedIndex = 1; // Switch to Explore Tab
+                });
+              },
+              borderRadius: BorderRadius.circular(30),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.search_rounded,
+                    color: AppColors.textSecondary,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'Where to next?',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: const BoxDecoration(
+                      color: AppColors.forestGreen,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.arrow_forward_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildHomeContent() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 700;
-
-        return SingleChildScrollView(
-          padding: EdgeInsets.symmetric(
-            horizontal: isWide ? 40 : 22,
-            vertical: 22,
-          ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1100),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildHeader(),
-                  const SizedBox(height: 30),
-                  _buildHeading(),
-                  const SizedBox(height: 22),
-                  _buildSearch(),
-                  const SizedBox(height: 32),
-                  _buildSectionTitle(
-                    'Featured destination',
-                    'Discover more',
-                  ),
-                  const SizedBox(height: 16),
-                  _buildFeaturedCard(),
-                  const SizedBox(height: 34),
-                  _buildSectionTitle(
-                    'Popular destinations',
-                    'View all',
-                  ),
-                  const SizedBox(height: 16),
-                  _buildDestinationList(isWide),
-                  const SizedBox(height: 34),
-                  _buildSectionTitle(
-                    'Plan your next escape',
-                    'Explore tours',
-                  ),
-                  const SizedBox(height: 14),
-                  _buildTourBanner(),
-                  const SizedBox(height: 24),
-
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-
-  Widget _buildHeader() {
-    return Row(
-      children: [
-        const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'safarivo.',
-              style: TextStyle(
-                fontSize: 25,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -1,
-                color: homePrimary,
-              ),
-            ),
-            SizedBox(height: 3),
-            Text(
-              'YOUR NEXT ADVENTURE',
-              style: TextStyle(
-                fontSize: 9,
-                letterSpacing: 2,
-                color: homeMuted,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-
-        const Spacer(),
-
-        // Wishlist Button
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: IconButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const WishlistScreen(),
-                ),
-              );
-            },
-            icon: const Icon(
-              Icons.favorite_border_rounded,
-              color: homePrimary,
-            ),
-            tooltip: 'My Wishlist',
-          ),
-        ),
-
-        const SizedBox(width: 10),
-
-        // Notifications Button
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: IconButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Notifications coming soon.'),
-                ),
-              );
-            },
-            icon: const Icon(
-              Icons.notifications_none_rounded,
-              color: homePrimary,
-            ),
-          ),
-        ),
-
-      ],
-    );
-  }
-
-
-  Widget _buildHeading() {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Find your next',
-          style: TextStyle(
-            fontSize: 30,
-            height: 1.2,
-            fontWeight: FontWeight.w500,
-            color: homePrimary,
-            letterSpacing: -1,
-          ),
-        ),
-        Text(
-          'great escape.',
-          style: TextStyle(
-            fontSize: 34,
-            height: 1.2,
-            fontWeight: FontWeight.w800,
-            color: homePrimary,
-            letterSpacing: -1.4,
-          ),
-        ),
-        SizedBox(height: 9),
-        Text(
-          'Explore extraordinary places across Pakistan.',
-          style: TextStyle(
-            fontSize: 14,
-            color: homeMuted,
-            height: 1.5,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSearch() {
-    return TextField(
-      decoration: InputDecoration(
-        hintText: 'Where would you like to go?',
-        hintStyle: const TextStyle(
-          fontSize: 13,
-          color: homeMuted,
-        ),
-        prefixIcon: const Icon(
-          Icons.search_rounded,
-          color: homeAccent,
-        ),
-        suffixIcon: Container(
-          margin: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: homePrimary,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: const Icon(
-            Icons.tune_rounded,
-            color: Colors.white,
-            size: 19,
-          ),
-        ),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(vertical: 18),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
+  Widget _buildOffWhiteBodyContent() {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(28),
         ),
       ),
-    );
-  }
-
-  Widget _buildSectionTitle(String title, String action) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: homePrimary,
-              letterSpacing: -0.4,
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Popular Destinations Header
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Popular destinations',
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    setState(() {
+                      selectedIndex = 1;
+                    });
+                  },
+                  child: const Text(
+                    'View all',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-        TextButton(
-          onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('$action coming soon.')),
-            );
-          },
-          child: Text(
-            action,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: homeAccent,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+          const SizedBox(height: 14),
 
-  Widget _buildFeaturedCard() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: SizedBox(
-        height: 220,
-        width: double.infinity,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.network(
-              'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee',
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
+          // Horizontal Destination Cards Carousel
+          SizedBox(
+            height: 200,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: popularDestinations.length,
+              itemBuilder: (context, index) {
+                final dest = popularDestinations[index];
                 return Container(
-                  color: const Color(0xFF456D70),
-                  child: const Icon(
-                    Icons.landscape,
-                    size: 70,
-                    color: Colors.white,
+                  width: 150,
+                  margin: const EdgeInsets.symmetric(horizontal: 6),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.network(
+                          dest['image']!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(color: AppColors.emerald),
+                        ),
+                        Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                Color(0x33000000),
+                                Color(0xDD000000),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: 12,
+                          right: 12,
+                          bottom: 14,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                dest['name']!,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                dest['country']!,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.8),
+                                  fontSize: 12,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.star_rounded,
+                                    color: AppColors.ratingGold,
+                                    size: 15,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    dest['rating'] ?? '4.8',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 );
               },
             ),
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.transparent,
-                    Colors.black.withValues(alpha: 0.75),
-                  ],
-                ),
-              ),
-            ),
-            Positioned(
-              left: 20,
-              right: 20,
-              bottom: 20,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: homeAccent,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const Text(
-                      'FEATURED',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 9,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'Discover the beauty\nof Northern Pakistan',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      height: 1.2,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  const Text(
-                    'Mountains, lakes and unforgettable journeys',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+          ),
+          const SizedBox(height: 32),
 
-  Widget _buildDestinationList(bool isWide) {
-    return SizedBox(
-      height: 205,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: destinations.length,
-        separatorBuilder: (context, index) {
-          return const SizedBox(width: 14);
-        },
-        itemBuilder: (context, index) {
-          final destination = destinations[index];
-
-          return SizedBox(
-            width: isWide ? 245 : 175,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          // Best Experiences Header
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(15),
-                  child: Image.network(
-                    destination['image']!,
-                    height: 140,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        height: 140,
-                        color: const Color(0xFFDDECE5),
-                        child: const Icon(
-                          Icons.landscape,
-                          color: homeAccent,
-                          size: 40,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  destination['name']!,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                    color: homePrimary,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  destination['country']!,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: homeMuted,
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildTourBanner() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: homePrimary,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        children: [
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Made for explorers',
+                const Text(
+                  'Best experiences for you',
                   style: TextStyle(
                     fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                    letterSpacing: -0.3,
                   ),
                 ),
-                SizedBox(height: 7),
-                Text(
-                  'Find curated trips that match your travel style.',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12,
-                    height: 1.5,
+                TextButton(
+                  onPressed: () {
+                    setState(() {
+                      selectedIndex = 1;
+                    });
+                  },
+                  child: const Text(
+                    'View all',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 10),
-          const Icon(
-            Icons.travel_explore_rounded,
-            size: 48,
-            color: Color(0xFF8ED9C7),
-          ),
-        ],
-      ),
-    );
-  }
+          const SizedBox(height: 14),
 
-
-  Widget _buildAIBudgetBanner() {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const SmartTourFinderScreen(),
-            ),
-          );
-        },
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: const Color(0xFFE5ECE9),
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                height: 52,
-                width: 52,
+          // Experiences Vertical List
+          ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            itemCount: safarivoTours.length,
+            itemBuilder: (context, index) {
+              final tour = safarivoTours[index];
+              return Container(
+                margin: const EdgeInsets.only(bottom: 14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDDF2EB),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.auto_awesome_rounded,
-                  color: homeAccent,
-                  size: 27,
-                ),
-              ),
-
-              const SizedBox(width: 15),
-
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'AI Trip Budget Estimator',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: homePrimary,
-                      ),
-                    ),
-                    SizedBox(height: 6),
-                    Text(
-                      'Estimate your travel expenses '
-                          'before booking your trip.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.5,
-                        color: homeMuted,
-                      ),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
-              ),
-
-              const SizedBox(width: 8),
-
-              const Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 16,
-                color: homeAccent,
-              ),
-            ],
+                child: InkWell(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => TourDetailsScreen(tour: tour),
+                      ),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(18),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.network(
+                            tour['image']!,
+                            width: 76,
+                            height: 76,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                Container(
+                              width: 76,
+                              height: 76,
+                              color: AppColors.lightGreenPill,
+                              child: const Icon(Icons.landscape,
+                                  color: AppColors.forestGreen),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                tour['name']!,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${tour['durationDays']} days · ${tour['category']}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                tour['price']!,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 15,
+                                  color: AppColors.forestGreen,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            const Icon(
+                              Icons.more_horiz_rounded,
+                              color: AppColors.textSecondary,
+                            ),
+                            const SizedBox(height: 20),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.star_rounded,
+                                  color: AppColors.ratingGold,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  tour['rating'] ?? '4.8',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
-        ),
-      ),
-    );
-  }
-
-
-  Widget _buildPlaceholder() {
-    final titles = [
-      '',
-      'Explore destinations',
-      'My bookings',
-      'Your profile',
-    ];
-
-    return Center(
-      child: Text(
-        titles[selectedIndex],
-        style: const TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.bold,
-          color: homePrimary,
-        ),
+        ],
       ),
     );
   }
