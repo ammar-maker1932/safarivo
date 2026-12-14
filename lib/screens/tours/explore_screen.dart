@@ -1,12 +1,8 @@
-
 import 'package:flutter/material.dart';
-import 'tour_details_screen.dart';
-import '../../data/tour_data.dart';
 
-const Color explorePrimary = Color(0xFF102C35);
-const Color exploreAccent = Color(0xFF18A999);
-const Color exploreBackground = Color(0xFFF7F7F2);
-const Color exploreMuted = Color(0xFF778387);
+import '../../theme/app_theme.dart';
+import '../../data/tour_data.dart';
+import 'tour_details_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -16,21 +12,17 @@ class ExploreScreen extends StatefulWidget {
 }
 
 class _ExploreScreenState extends State<ExploreScreen> {
-  final searchController = TextEditingController();
+  final TextEditingController searchController = TextEditingController();
 
   String selectedCategory = 'All';
 
-  final categories = [
+  final List<String> categories = [
     'All',
     'Mountains',
-    'Lakes',
     'Adventure',
+    'Lakes',
     'Nature',
   ];
-
-
-  final tours = safarivoTours;
-
 
   @override
   void dispose() {
@@ -40,123 +32,183 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isWide = constraints.maxWidth >= 700;
+    final filteredTours = safarivoTours.where((tour) {
+      final matchesCategory =
+          selectedCategory == 'All' ||
+          tour['category'] == selectedCategory ||
+          (tour['interests'] ?? '').contains(selectedCategory);
 
-          final filteredTours = tours.where((tour) {
-            final matchesCategory =
-                selectedCategory == 'All' ||
-                    tour['category'] == selectedCategory;
+      final query = searchController.text.toLowerCase();
+      final matchesSearch =
+          tour['name']!.toLowerCase().contains(query) ||
+          tour['location']!.toLowerCase().contains(query);
 
-            final query = searchController.text.toLowerCase();
+      return matchesCategory && matchesSearch;
+    }).toList();
 
-            final matchesSearch =
-                tour['name']!.toLowerCase().contains(query) ||
-                    tour['location']!.toLowerCase().contains(query);
+    // Recommended Featured Tour
+    final recommendedTour = safarivoTours.firstWhere(
+      (t) => t['isRecommended'] == 'true',
+      orElse: () => safarivoTours.first,
+    );
 
-            return matchesCategory && matchesSearch;
-          }).toList();
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Search & Filter Row
+              _buildSearchBar(),
+              const SizedBox(height: 20),
 
-          return SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: isWide ? 36 : 22,
-              vertical: 22,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1100),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildHeader(),
-                    const SizedBox(height: 30),
-                    const Text(
-                      'Explore places\nworth discovering.',
-                      style: TextStyle(
-                        fontSize: 32,
-                        height: 1.15,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -1.2,
-                        color: explorePrimary,
-                      ),
+              // Categories Horizontal Scroll Bar
+              _buildCategoryPills(),
+              const SizedBox(height: 24),
+
+              // Featured Recommended Card
+              _buildRecommendedCard(recommendedTour),
+              const SizedBox(height: 28),
+
+              // Experiences List Header
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Best experiences for you',
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                      letterSpacing: -0.3,
                     ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Find your perfect escape across Pakistan.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: exploreMuted,
-                      ),
+                  ),
+                  Text(
+                    '${filteredTours.length} tours',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textSecondary,
                     ),
-                    const SizedBox(height: 25),
-                    _buildSearch(),
-                    const SizedBox(height: 28),
-                    const Text(
-                      'Explore by interest',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: explorePrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 15),
-                    _buildCategories(),
-                    const SizedBox(height: 28),
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Curated experiences',
-                            style: TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w700,
-                              color: explorePrimary,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          '${filteredTours.length} tours',
-                          style: const TextStyle(
-                            color: exploreMuted,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    if (filteredTours.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.all(35),
-                        child: Center(
-                          child: Text(
-                            'No tours found. Try another search.',
-                            style: TextStyle(color: exploreMuted),
-                          ),
-                        ),
-                      )
-                    else
-                      GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: filteredTours.length,
-                        gridDelegate:
-                        SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: isWide ? 3 : 2,
-                          crossAxisSpacing: 15,
-                          mainAxisSpacing: 20,
-                          mainAxisExtent: 280,
-                        ),
-                        itemBuilder: (context, index) {
-                          return _buildTourCard(
-                            filteredTours[index],
-                          );
-                        },
-                      ),
-                  ],
-                ),
+                  ),
+                ],
               ),
+              const SizedBox(height: 14),
+
+              // Experience Items
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: filteredTours.length,
+                itemBuilder: (context, index) {
+                  final tour = filteredTours[index];
+                  return _buildExperienceItem(tour);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearchBar() {
+    return Row(
+      children: [
+        Expanded(
+          child: Container(
+            height: 52,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: AppColors.cardBorder),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.search_rounded,
+                  color: AppColors.textSecondary,
+                  size: 22,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: searchController,
+                    onChanged: (val) {
+                      setState(() {});
+                    },
+                    decoration: const InputDecoration(
+                      hintText: 'Search destinations, tours...',
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: IconButton(
+            icon: const Icon(
+              Icons.tune_rounded,
+              color: AppColors.textPrimary,
+              size: 22,
+            ),
+            onPressed: () {},
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCategoryPills() {
+    return SizedBox(
+      height: 40,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: categories.length,
+        itemBuilder: (context, index) {
+          final cat = categories[index];
+          final isSelected = selectedCategory == cat;
+          return Container(
+            margin: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              label: Text(cat),
+              selected: isSelected,
+              onSelected: (selected) {
+                if (selected) {
+                  setState(() {
+                    selectedCategory = cat;
+                  });
+                }
+              },
+              selectedColor: AppColors.forestGreen,
+              backgroundColor: AppColors.lightGreenPill,
+              labelStyle: TextStyle(
+                color: isSelected ? Colors.white : AppColors.textPrimary,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                fontSize: 13,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide.none,
+              ),
+              showCheckmark: false,
             ),
           );
         },
@@ -164,218 +216,299 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  Widget _buildHeader() {
-    return Row(
-      children: [
-        const Text(
-          'safarivo.',
-          style: TextStyle(
-            fontSize: 25,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -1,
-            color: explorePrimary,
+  Widget _buildRecommendedCard(Map<String, String> tour) {
+    return Container(
+      height: 240,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 15,
+            offset: const Offset(0, 8),
           ),
-        ),
-        const Spacer(),
-        const Text(
-          'DESTINATIONS',
-          style: TextStyle(
-            fontSize: 10,
-            letterSpacing: 2,
-            fontWeight: FontWeight.w700,
-            color: exploreMuted,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSearch() {
-    return TextField(
-      controller: searchController,
-      onChanged: (value) {
-        setState(() {});
-      },
-      decoration: InputDecoration(
-        hintText: 'Search destinations or tours',
-        hintStyle: const TextStyle(
-          fontSize: 13,
-          color: exploreMuted,
-        ),
-        prefixIcon: const Icon(
-          Icons.search_rounded,
-          color: exploreAccent,
-        ),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(vertical: 18),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide: const BorderSide(color: Color(0xFFE8ECE9)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide: const BorderSide(color: exploreAccent),
-        ),
+        ],
       ),
-    );
-  }
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.network(
+              tour['image']!,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  Container(color: AppColors.emerald),
+            ),
 
-  Widget _buildCategories() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: categories.map((category) {
-          final isSelected = selectedCategory == category;
-
-          return Padding(
-            padding: const EdgeInsets.only(right: 9),
-            child: ChoiceChip(
-              label: Text(category),
-              selected: isSelected,
-              onSelected: (selected) {
-                setState(() {
-                  selectedCategory = category;
-                });
-              },
-              selectedColor: explorePrimary,
-              backgroundColor: Colors.white,
-              labelStyle: TextStyle(
-                color: isSelected ? Colors.white : exploreMuted,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(9),
-                side: BorderSide(
-                  color: isSelected
-                      ? explorePrimary
-                      : const Color(0xFFE8ECE9),
+            // Gradient Overlay
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0x33000000),
+                    Color(0x88000000),
+                    Color(0xEE000000),
+                  ],
                 ),
               ),
-              showCheckmark: false,
             ),
-          );
-        }).toList(),
-      ),
-    );
-  }
 
-  Widget _buildTourCard(Map<String, String> tour) {
-    return GestureDetector(
-
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => TourDetailsScreen(
-              tour: tour,
-            ),
-          ),
-        );
-      },
-
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(13),
-                  child: SizedBox.expand(
-                    child: Image.network(
-                      tour['image']!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          color: const Color(0xFFDDECE5),
-                          child: const Icon(
-                            Icons.landscape_rounded,
-                            size: 40,
-                            color: exploreAccent,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 9,
-                  left: 9,
-                  child: Container(
+            // Top Row: Recommended Badge + Wishlist Icon
+            Positioned(
+              top: 16,
+              left: 16,
+              right: 16,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 5,
+                      horizontal: 12,
+                      vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(6),
+                      color: Colors.white.withValues(alpha: 0.25),
+                      borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Text(
-                      tour['category']!,
+                    child: const Row(
+                      children: [
+                        Icon(
+                          Icons.verified_rounded,
+                          color: Colors.white,
+                          size: 15,
+                        ),
+                        SizedBox(width: 6),
+                        Text(
+                          'Recommended',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.3),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.favorite_border_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Bottom Content Overlay
+            Positioned(
+              left: 18,
+              right: 18,
+              bottom: 18,
+              child: InkWell(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => TourDetailsScreen(tour: tour),
+                    ),
+                  );
+                },
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tour['name']!,
                       style: const TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        color: explorePrimary,
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'serif',
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 2),
+                    Text(
+                      tour['tagline'] ?? tour['location']!,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.star_rounded,
+                              color: AppColors.ratingGold,
+                              size: 16,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${tour['rating'] ?? '4.9'} (${tour['reviewsCount'] ?? '1.2k'})',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            const Icon(
+                              Icons.schedule_rounded,
+                              color: Colors.white,
+                              size: 15,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${tour['durationDays']} days',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          'From ${tour['price']}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            tour['name']!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: explorePrimary,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            tour['location']!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 10,
-              color: exploreMuted,
-            ),
-          ),
-          const SizedBox(height: 7),
-          Row(
-            children: [
-              const Icon(
-                Icons.schedule_rounded,
-                size: 12,
-                color: exploreAccent,
               ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  tour['duration']!,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: exploreMuted,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExperienceItem(Map<String, String> tour) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => TourDetailsScreen(tour: tour),
+            ),
+          );
+        },
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.network(
+                  tour['image']!,
+                  width: 76,
+                  height: 76,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    width: 76,
+                    height: 76,
+                    color: AppColors.lightGreenPill,
+                    child: const Icon(
+                      Icons.landscape,
+                      color: AppColors.forestGreen,
+                    ),
                   ),
                 ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tour['name']!,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${tour['durationDays']} days · ${tour['category']}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      tour['price']!,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        color: AppColors.forestGreen,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Icon(
+                    Icons.more_horiz_rounded,
+                    color: AppColors.textSecondary,
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.star_rounded,
+                        color: AppColors.ratingGold,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        tour['rating'] ?? '4.8',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 5),
-          Text(
-            tour['price']!,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: explorePrimary,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
