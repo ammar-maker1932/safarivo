@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+
 import 'ai_trip_result_screen.dart';
 
 const Color plannerPrimary = Color(0xFF102C35);
@@ -11,13 +11,11 @@ class AITripPlannerScreen extends StatefulWidget {
   const AITripPlannerScreen({super.key});
 
   @override
-  State<AITripPlannerScreen> createState() =>
-      _AITripPlannerScreenState();
+  State<AITripPlannerScreen> createState() => _AITripPlannerScreenState();
 }
 
 class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
-  final TextEditingController budgetController =
-  TextEditingController();
+  final TextEditingController budgetController = TextEditingController();
 
   String? selectedDestination;
   int duration = 3;
@@ -58,9 +56,7 @@ class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
         selectedInterests.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Please select destination, budget and interests.',
-          ),
+          content: Text('Please select destination, budget and interests.'),
         ),
       );
       return;
@@ -70,9 +66,7 @@ class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
 
     if (parsedBudget == null || parsedBudget <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid budget.'),
-        ),
+        const SnackBar(content: Text('Please enter a valid budget.')),
       );
       return;
     }
@@ -107,10 +101,7 @@ class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
         const SizedBox(height: 5),
         Text(
           subtitle,
-          style: const TextStyle(
-            fontSize: 12,
-            color: plannerMuted,
-          ),
+          style: const TextStyle(fontSize: 12, color: plannerMuted),
         ),
       ],
     );
@@ -144,10 +135,7 @@ class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
           const SizedBox(height: 4),
           Text(
             subtitle,
-            style: const TextStyle(
-              color: plannerMuted,
-              fontSize: 11,
-            ),
+            style: const TextStyle(color: plannerMuted, fontSize: 11),
           ),
           const SizedBox(height: 14),
           Row(
@@ -192,11 +180,7 @@ class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
                     color: plannerAccent.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
-                    Icons.add,
-                    size: 18,
-                    color: plannerAccent,
-                  ),
+                  child: const Icon(Icons.add, size: 18, color: plannerAccent),
                 ),
               ),
             ],
@@ -211,8 +195,7 @@ class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
       spacing: 8,
       runSpacing: 8,
       children: interests.map((interest) {
-        final bool isSelected =
-        selectedInterests.contains(interest);
+        final bool isSelected = selectedInterests.contains(interest);
 
         return FilterChip(
           label: Text(interest),
@@ -231,16 +214,13 @@ class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
           checkmarkColor: plannerAccent,
           labelStyle: TextStyle(
             color: isSelected ? plannerPrimary : plannerMuted,
-            fontWeight:
-            isSelected ? FontWeight.w600 : FontWeight.w400,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
             fontSize: 12,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
             side: BorderSide(
-              color: isSelected
-                  ? plannerAccent
-                  : const Color(0xFFE5E9E8),
+              color: isSelected ? plannerAccent : const Color(0xFFE5E9E8),
             ),
           ),
         );
@@ -249,11 +229,7 @@ class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
   }
 
   Widget buildTravelStyle() {
-    final List<String> styles = [
-      'Relaxed',
-      'Balanced',
-      'Adventure',
-    ];
+    final List<String> styles = ['Relaxed', 'Balanced', 'Adventure'];
 
     return Row(
       children: styles.map((style) {
@@ -270,14 +246,10 @@ class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
               },
               borderRadius: BorderRadius.circular(12),
               child: Container(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 13,
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 13),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: isSelected
-                      ? plannerPrimary
-                      : Colors.white,
+                  color: isSelected ? plannerPrimary : Colors.white,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: isSelected
@@ -288,9 +260,7 @@ class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
                 child: Text(
                   style,
                   style: TextStyle(
-                    color: isSelected
-                        ? Colors.white
-                        : plannerMuted,
+                    color: isSelected ? Colors.white : plannerMuted,
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
                   ),
@@ -354,7 +324,7 @@ class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
                   const SizedBox(height: 8),
                   Text(
                     'Tell us your preferences and let Safarivo '
-                        'build a personalized travel plan.',
+                    'build a personalized travel plan.',
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.75),
                       fontSize: 13,
@@ -367,10 +337,7 @@ class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
 
             const SizedBox(height: 28),
 
-            sectionTitle(
-              'Destination',
-              'Where do you want to explore?',
-            ),
+            sectionTitle('Destination', 'Where do you want to explore?'),
 
             const SizedBox(height: 12),
 
@@ -379,9 +346,7 @@ class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(15),
-                border: Border.all(
-                  color: const Color(0xFFE5E9E8),
-                ),
+                border: Border.all(color: const Color(0xFFE5E9E8)),
               ),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
@@ -409,10 +374,7 @@ class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
 
             const SizedBox(height: 24),
 
-            sectionTitle(
-              'Trip details',
-              'Customize your journey',
-            ),
+            sectionTitle('Trip details', 'Customize your journey'),
 
             const SizedBox(height: 12),
 
@@ -470,20 +432,16 @@ class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 hintText: 'e.g. 50000',
-                prefixText: 'Rs. ',
+                prefixText: 'PKR ',
                 filled: true,
                 fillColor: Colors.white,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(15),
-                  borderSide: const BorderSide(
-                    color: Color(0xFFE5E9E8),
-                  ),
+                  borderSide: const BorderSide(color: Color(0xFFE5E9E8)),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(15),
-                  borderSide: const BorderSide(
-                    color: Color(0xFFE5E9E8),
-                  ),
+                  borderSide: const BorderSide(color: Color(0xFFE5E9E8)),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(15),
@@ -497,10 +455,7 @@ class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
 
             const SizedBox(height: 24),
 
-            sectionTitle(
-              'Travel style',
-              'Choose how you like to travel',
-            ),
+            sectionTitle('Travel style', 'Choose how you like to travel'),
 
             const SizedBox(height: 12),
 
@@ -508,10 +463,7 @@ class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
 
             const SizedBox(height: 24),
 
-            sectionTitle(
-              'Your interests',
-              'Select what you enjoy doing',
-            ),
+            sectionTitle('Your interests', 'Select what you enjoy doing'),
 
             const SizedBox(height: 12),
 
@@ -554,10 +506,7 @@ class _AITripPlannerScreenState extends State<AITripPlannerScreen> {
             const Center(
               child: Text(
                 'Your journey, personalized by Safarivo',
-                style: TextStyle(
-                  color: plannerMuted,
-                  fontSize: 11,
-                ),
+                style: TextStyle(color: plannerMuted, fontSize: 11),
               ),
             ),
           ],

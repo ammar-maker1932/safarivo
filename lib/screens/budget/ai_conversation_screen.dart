@@ -1,38 +1,81 @@
-
 import 'package:flutter/material.dart';
-import '../../services/python_ai_service.dart';
 
-const Color chatPrimary = Color(0xFF102C35);
-const Color chatAccent = Color(0xFF18A999);
-const Color chatBackground = Color(0xFFF7F7F2);
-const Color chatMuted = Color(0xFF778387);
+import '../../theme/app_theme.dart';
+import '../../services/python_ai_service.dart';
 
 class AIConversationScreen extends StatefulWidget {
   const AIConversationScreen({super.key});
 
   @override
-  State<AIConversationScreen> createState() =>
-      _AIConversationScreenState();
+  State<AIConversationScreen> createState() => _AIConversationScreenState();
 }
 
 class _AIConversationScreenState extends State<AIConversationScreen> {
-  final TextEditingController messageController =
-  TextEditingController();
+  final TextEditingController messageController = TextEditingController();
 
-  final ScrollController scrollController =
-  ScrollController();
+  final ScrollController scrollController = ScrollController();
 
   bool isLoading = false;
 
-  final List<Map<String, dynamic>> messages = [
-    {
-      'text':
-      'Hi! I am Safarivo AI. I can help you plan your next journey.\n\n'
-          'Tell me where you want to go, your budget, how many people are travelling, '
-          'and what kind of experience you are looking for.',
+  final List<Map<String, dynamic>> messages = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _startConversation();
+  }
+
+  Future<void> _startConversation() async {
+    setState(() => isLoading = true);
+    try {
+      final result = await PythonAIService.sendMessage('Hello');
+      if (!mounted) return;
+      setState(
+        () => messages
+          ..clear()
+          ..add(_assistantMessage(result)),
+      );
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+      scrollToBottom();
+    }
+  }
+
+  Map<String, dynamic> _assistantMessage(Map<String, dynamic> result) {
+    final estimate = result['budget_estimate'];
+    final itinerary = result['itinerary'];
+    var text = result['message']?.toString() ?? 'No response received.';
+    if (itinerary is Map && itinerary['schedule'] is List) {
+      text =
+          'Here is your ${itinerary['days']}-day ${itinerary['destination']} itinerary.';
+    } else if (estimate is Map) {
+      text = 'Here are the trained AI’s budget estimates for your trip.';
+    }
+    return {
+      'text': text,
       'isUser': false,
-    },
-  ];
+      'options': result['options'] ?? [],
+      'recommendations': result['recommendations'] ?? [],
+      'progress': result['progress'],
+      'budgetEstimate': estimate,
+      'itinerary': itinerary,
+    };
+  }
+
+  Future<void> _startNewTrip() async {
+    setState(() {
+      messages.clear();
+      isLoading = true;
+    });
+    try {
+      await PythonAIService.resetConversation();
+      final result = await PythonAIService.sendMessage('Hello');
+      if (mounted) setState(() => messages.add(_assistantMessage(result)));
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+      scrollToBottom();
+    }
+  }
 
   @override
   void dispose() {
@@ -53,16 +96,13 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
     });
   }
 
-  Future<void> sendMessage() async {
-    final text = messageController.text.trim();
+  Future<void> sendMessage([String? suggestedText]) async {
+    final text = (suggestedText ?? messageController.text).trim();
 
     if (text.isEmpty || isLoading) return;
 
     setState(() {
-      messages.add({
-        'text': text,
-        'isUser': true,
-      });
+      messages.add({'text': text, 'isUser': true});
       isLoading = true;
     });
 
@@ -70,30 +110,18 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
     scrollToBottom();
 
     try {
-      print('Sending message to backend: $text');
-
-      final reply = await PythonAIService.sendMessage(text);
-
-      print('AI Reply: $reply');
+      final result = await PythonAIService.sendMessage(text);
 
       if (!mounted) return;
 
       setState(() {
-        messages.add({
-          'text': reply,
-          'isUser': false,
-        });
+        messages.add(_assistantMessage(result));
       });
     } catch (e) {
-      print('API ERROR: $e');
-
       if (!mounted) return;
 
       setState(() {
-        messages.add({
-          'text': 'Connection error:\n$e',
-          'isUser': false,
-        });
+        messages.add({'text': 'Connection error:\n$e', 'isUser': false});
       });
     } finally {
       if (mounted) {
@@ -105,43 +133,234 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
     }
   }
 
+  String _plainText(String value) =>
+      value.replaceAll('**', '').replaceAll('`', '').replaceAll('*', '');
+
+  String _formatPkr(dynamic value) {
+    final amount = num.tryParse('$value');
+    if (amount == null) return '$value';
+    return amount.round().toString().replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{3})+$)'),
+      (match) => '${match[1]},',
+    );
+  }
+
   Widget buildMessage(Map<String, dynamic> message) {
-    final bool isUser = message['isUser'];
+    final bool isUser = message['isUser'] == true;
+
+    final List options = message['options'] is List ? message['options'] : [];
+
+    final List recommendations = message['recommendations'] is List
+        ? message['recommendations']
+        : [];
+    final progress = message['progress'] is Map
+        ? message['progress'] as Map
+        : null;
+    final budgetEstimate = message['budgetEstimate'] is Map
+        ? message['budgetEstimate'] as Map
+        : null;
+    final itinerary = message['itinerary'] is Map
+        ? message['itinerary'] as Map
+        : null;
 
     return Align(
-      alignment: isUser
-          ? Alignment.centerRight
-          : Alignment.centerLeft,
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.78,
+          maxWidth: MediaQuery.of(context).size.width * 0.88,
         ),
         margin: const EdgeInsets.only(bottom: 16),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: isUser ? chatPrimary : Colors.white,
+          color: isUser ? AppColors.forestGreen : Colors.white,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(18),
             topRight: const Radius.circular(18),
             bottomLeft: Radius.circular(isUser ? 18 : 5),
             bottomRight: Radius.circular(isUser ? 5 : 18),
           ),
-          border: isUser
-              ? null
-              : Border.all(
-            color: const Color(0xFFE7ECEB),
-          ),
+          border: isUser ? null : Border.all(color: const Color(0xFFE7ECEB)),
         ),
-        child: Text(
-          message['text'],
-          style: TextStyle(
-            fontSize: 14,
-            height: 1.5,
-            color: isUser ? Colors.white : chatPrimary,
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              isUser
+                  ? message['text']?.toString() ?? ''
+                  : _plainText(message['text']?.toString() ?? ''),
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.5,
+                color: isUser ? Colors.white : AppColors.forestGreen,
+              ),
+            ),
+
+            if (!isUser && progress != null && progress['total'] != null) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: LinearProgressIndicator(
+                        minHeight: 5,
+                        value:
+                            ((progress['percent'] as num?)?.toDouble() ?? 0) /
+                            100,
+                        backgroundColor: AppColors.lightGreenPill,
+                        color: AppColors.emerald,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    '${progress['completed']}/${progress['total']} trip details',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+
+            // Clickable options
+            if (!isUser && options.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: options.map<Widget>((option) {
+                  final label = option['label']?.toString() ?? '';
+                  final value = option['value']?.toString() ?? '';
+
+                  return ActionChip(
+                    label: Text(label),
+                    labelStyle: const TextStyle(
+                      color: AppColors.forestGreen,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    backgroundColor: const Color(0xFFEAF5F2),
+                    side: BorderSide.none,
+                    onPressed: isLoading || value.isEmpty
+                        ? null
+                        : () => sendMessage(value),
+                  );
+                }).toList(),
+              ),
+            ],
+
+            // Tour recommendation cards
+            if (!isUser && recommendations.isNotEmpty) ...[
+              const SizedBox(height: 14),
+
+              const Text(
+                'Recommended Packages',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.forestGreen,
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              ...recommendations.map<Widget>((package) {
+                final interests = (package['matched_interests'] as List? ?? [])
+                    .join(', ');
+
+                return Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(color: const Color(0xFFE2EAE7)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        package['destination']?.toString() ?? 'Tour Package',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.forestGreen,
+                        ),
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.calendar_today_outlined,
+                            size: 14,
+                            color: AppColors.textSecondary,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${package['days']} Days',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      Text(
+                        'Per person: PKR ${_formatPkr(package['price_per_person'])}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.forestGreen,
+                        ),
+                      ),
+
+                      const SizedBox(height: 4),
+
+                      Text(
+                        'Trip total: PKR ${_formatPkr(package['total_price'])}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.emerald,
+                        ),
+                      ),
+
+                      if (interests.isNotEmpty) ...[
+                        const SizedBox(height: 7),
+                        Text(
+                          'Activities: $interests',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              }),
+            ],
+
+            if (!isUser && budgetEstimate != null) ...[
+              const SizedBox(height: 12),
+              _buildBudgetEstimate(budgetEstimate),
+            ],
+
+            if (!isUser &&
+                itinerary != null &&
+                itinerary['schedule'] is List) ...[
+              const SizedBox(height: 12),
+              _buildItinerary(itinerary),
+            ],
+          ],
         ),
       ),
     );
@@ -152,16 +371,11 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
       alignment: Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 16,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: const Color(0xFFE7ECEB),
-          ),
+          border: Border.all(color: const Color(0xFFE7ECEB)),
         ),
         child: const Row(
           mainAxisSize: MainAxisSize.min,
@@ -171,16 +385,13 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
               height: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: chatAccent,
+                color: AppColors.emerald,
               ),
             ),
             SizedBox(width: 12),
             Text(
               'Safarivo AI is thinking...',
-              style: TextStyle(
-                color: chatMuted,
-                fontSize: 13,
-              ),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
           ],
         ),
@@ -188,12 +399,165 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
     );
   }
 
+  Widget _buildBudgetEstimate(Map estimate) {
+    const tiers = [
+      ('budget', 'Budget'),
+      ('standard', 'Standard'),
+      ('luxury', 'Comfort'),
+    ];
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Estimated trip budget',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: AppColors.forestGreen,
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final (key, title) in tiers)
+            if (estimate[key] is Map)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                    Text(
+                      'PKR ${_formatPkr((estimate[key] as Map)['estimated_total_pkr'])}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.forestGreen,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          if (estimate['standard'] is Map) ...[
+            const Divider(height: 16),
+            for (final (key, title) in const [
+              ('transport_pkr', 'Transport'),
+              ('accommodation_pkr', 'Stay'),
+              ('food_pkr', 'Food'),
+              ('other_pkr', 'Other'),
+            ])
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    Text(
+                      'PKR ${_formatPkr((estimate['standard'] as Map)[key])}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          const SizedBox(height: 4),
+          const Text(
+            'Estimates can change with travel dates and availability.',
+            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildItinerary(Map itinerary) {
+    final schedule = itinerary['schedule'] as List;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${itinerary['days']} day ${itinerary['destination']} plan',
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: AppColors.forestGreen,
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (final item in schedule)
+            if (item is Map)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 26,
+                      height: 26,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        color: AppColors.lightGreenPill,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        '${item['day']}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.forestGreen,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '${item['plan'] ?? item['title'] ?? ''}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          height: 1.45,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: chatBackground,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: chatBackground,
+        backgroundColor: AppColors.background,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
@@ -201,7 +565,7 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
           icon: const Icon(
             Icons.arrow_back_ios_new,
             size: 18,
-            color: chatPrimary,
+            color: AppColors.forestGreen,
           ),
         ),
         title: Row(
@@ -210,12 +574,12 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: chatPrimary,
+                color: AppColors.forestGreen,
                 borderRadius: BorderRadius.circular(13),
               ),
               child: const Icon(
                 Icons.auto_awesome,
-                color: chatAccent,
+                color: AppColors.emerald,
                 size: 21,
               ),
             ),
@@ -226,7 +590,7 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
                 Text(
                   'Safarivo AI',
                   style: TextStyle(
-                    color: chatPrimary,
+                    color: AppColors.forestGreen,
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
                   ),
@@ -235,7 +599,7 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
                 Text(
                   'Travel Planning Assistant',
                   style: TextStyle(
-                    color: chatMuted,
+                    color: AppColors.textSecondary,
                     fontSize: 11,
                   ),
                 ),
@@ -243,18 +607,23 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Start a new trip',
+            onPressed: isLoading ? null : _startNewTrip,
+            icon: const Icon(
+              Icons.restart_alt_rounded,
+              color: AppColors.forestGreen,
+            ),
+          ),
+        ],
       ),
       body: Column(
         children: [
           Expanded(
             child: ListView.builder(
               controller: scrollController,
-              padding: const EdgeInsets.fromLTRB(
-                20,
-                20,
-                20,
-                20,
-              ),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
               itemCount: messages.length + (isLoading ? 1 : 0),
               itemBuilder: (context, index) {
                 if (isLoading && index == messages.length) {
@@ -267,19 +636,10 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
           ),
 
           Container(
-            padding: const EdgeInsets.fromLTRB(
-              16,
-              12,
-              16,
-              20,
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
             decoration: const BoxDecoration(
               color: Colors.white,
-              border: Border(
-                top: BorderSide(
-                  color: Color(0xFFE8ECEB),
-                ),
-              ),
+              border: Border(top: BorderSide(color: Color(0xFFE8ECEB))),
             ),
             child: SafeArea(
               top: false,
@@ -288,33 +648,26 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
                 children: [
                   Expanded(
                     child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       decoration: BoxDecoration(
-                        color: chatBackground,
+                        color: AppColors.background,
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: const Color(0xFFE5E9E8),
-                        ),
+                        border: Border.all(color: const Color(0xFFE5E9E8)),
                       ),
                       child: TextField(
                         controller: messageController,
                         minLines: 1,
                         maxLines: 5,
-                        textCapitalization:
-                        TextCapitalization.sentences,
+                        textCapitalization: TextCapitalization.sentences,
                         onSubmitted: (_) => sendMessage(),
                         decoration: const InputDecoration(
                           hintText: 'Tell me about your trip...',
                           hintStyle: TextStyle(
-                            color: chatMuted,
+                            color: AppColors.textSecondary,
                             fontSize: 13,
                           ),
                           border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(
-                            vertical: 14,
-                          ),
+                          contentPadding: EdgeInsets.symmetric(vertical: 14),
                         ),
                       ),
                     ),
@@ -323,20 +676,18 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
                   const SizedBox(width: 10),
 
                   GestureDetector(
-                    onTap: isLoading ? null : sendMessage,
+                    onTap: isLoading ? null : () => sendMessage(),
                     child: Container(
                       width: 50,
                       height: 50,
                       decoration: BoxDecoration(
                         color: isLoading
-                            ? chatMuted
-                            : chatAccent,
+                            ? AppColors.textSecondary
+                            : AppColors.emerald,
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Icon(
-                        isLoading
-                            ? Icons.hourglass_top
-                            : Icons.arrow_upward,
+                        isLoading ? Icons.hourglass_top : Icons.arrow_upward,
                         color: Colors.white,
                         size: 23,
                       ),

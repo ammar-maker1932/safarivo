@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 const Color plannerPrimary = Color(0xFF102C35);
@@ -86,8 +85,7 @@ class AITripResultScreen extends StatelessWidget {
         ]);
       } else {
         final first = selectedActivities[i % selectedActivities.length];
-        final second = selectedActivities[
-        (i + 1) % selectedActivities.length];
+        final second = selectedActivities[(i + 1) % selectedActivities.length];
 
         if (travelStyle == 'Relaxed') {
           activities.add([
@@ -96,17 +94,9 @@ class AITripResultScreen extends StatelessWidget {
             'Relax and enjoy the surroundings',
           ]);
         } else if (travelStyle == 'Adventure') {
-          activities.add([
-            first,
-            second,
-            'Explore more local attractions',
-          ]);
+          activities.add([first, second, 'Explore more local attractions']);
         } else {
-          activities.add([
-            first,
-            second,
-            'Evening leisure and local food',
-          ]);
+          activities.add([first, second, 'Evening leisure and local food']);
         }
       }
     }
@@ -225,14 +215,11 @@ class AITripResultScreen extends StatelessWidget {
                 children: [
                   const Text(
                     'Your total trip budget',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: plannerMuted,
-                    ),
+                    style: TextStyle(fontSize: 12, color: plannerMuted),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Rs. ${budget.toStringAsFixed(0)}',
+                    'PKR ${budget.toStringAsFixed(0)}',
                     style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
@@ -242,10 +229,7 @@ class AITripResultScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     '$travellers travellers • $duration days',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: plannerMuted,
-                    ),
+                    style: const TextStyle(fontSize: 13, color: plannerMuted),
                   ),
                 ],
               ),
@@ -271,9 +255,7 @@ class AITripResultScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: const Color(0xFFE5E9E8),
-                  ),
+                  border: Border.all(color: const Color(0xFFE5E9E8)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -388,8 +370,8 @@ class AITripResultScreen extends StatelessWidget {
               ),
               child: const Text(
                 'This itinerary is a generated planning prototype. '
-                    'Travel times, attraction availability and actual '
-                    'costs have not been verified.',
+                'Travel times, attraction availability and actual '
+                'costs have not been verified.',
                 style: TextStyle(
                   color: plannerMuted,
                   fontSize: 12,
