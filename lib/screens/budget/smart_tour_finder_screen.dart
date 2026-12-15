@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../data/tour_data.dart';
@@ -13,12 +12,10 @@ class SmartTourFinderScreen extends StatefulWidget {
   const SmartTourFinderScreen({super.key});
 
   @override
-  State<SmartTourFinderScreen> createState() =>
-      _SmartTourFinderScreenState();
+  State<SmartTourFinderScreen> createState() => _SmartTourFinderScreenState();
 }
 
-class _SmartTourFinderScreenState
-    extends State<SmartTourFinderScreen> {
+class _SmartTourFinderScreenState extends State<SmartTourFinderScreen> {
   final budgetController = TextEditingController();
 
   int travellers = 2;
@@ -53,18 +50,14 @@ class _SmartTourFinderScreenState
 
     if (budget == null || budget <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid budget.'),
-        ),
+        const SnackBar(content: Text('Please enter a valid budget.')),
       );
       return;
     }
 
     if (selectedInterests.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select at least one interest.'),
-        ),
+        const SnackBar(content: Text('Please select at least one interest.')),
       );
       return;
     }
@@ -108,7 +101,7 @@ class _SmartTourFinderScreenState
       buffer.write(value[i]);
     }
 
-    return 'Rs. ${buffer.toString()}';
+    return 'PKR ${buffer.toString()}';
   }
 
   @override
@@ -121,10 +114,7 @@ class _SmartTourFinderScreenState
         elevation: 0,
         title: const Text(
           'Smart Tour Finder',
-          style: TextStyle(
-            fontSize: 19,
-            fontWeight: FontWeight.w800,
-          ),
+          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
         ),
       ),
       body: SafeArea(
@@ -142,10 +132,7 @@ class _SmartTourFinderScreenState
               _buildInterestsSection(),
               const SizedBox(height: 25),
               _buildFindButton(),
-              if (hasSearched) ...[
-                const SizedBox(height: 32),
-                _buildResults(),
-              ],
+              if (hasSearched) ...[const SizedBox(height: 32), _buildResults()],
             ],
           ),
         ),
@@ -238,32 +225,22 @@ class _SmartTourFinderScreenState
             fillColor: Colors.white,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(13),
-              borderSide: const BorderSide(
-                color: Color(0xFFE8ECE9),
-              ),
+              borderSide: const BorderSide(color: Color(0xFFE8ECE9)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(13),
-              borderSide: const BorderSide(
-                color: Color(0xFFE8ECE9),
-              ),
+              borderSide: const BorderSide(color: Color(0xFFE8ECE9)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(13),
-              borderSide: const BorderSide(
-                color: finderAccent,
-                width: 1.5,
-              ),
+              borderSide: const BorderSide(color: finderAccent, width: 1.5),
             ),
           ),
         ),
         const SizedBox(height: 5),
         const Text(
           'Enter the total budget for all travellers.',
-          style: TextStyle(
-            color: finderMuted,
-            fontSize: 11,
-          ),
+          style: TextStyle(color: finderMuted, fontSize: 11),
         ),
       ],
     );
@@ -283,16 +260,11 @@ class _SmartTourFinderScreenState
         ),
         const SizedBox(height: 12),
         Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 12,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(13),
-            border: Border.all(
-              color: const Color(0xFFE8ECE9),
-            ),
+            border: Border.all(color: const Color(0xFFE8ECE9)),
           ),
           child: Row(
             children: [
@@ -311,17 +283,14 @@ class _SmartTourFinderScreenState
                   ),
                 ),
               ),
-              _counterButton(
-                Icons.remove,
-                    () {
-                  if (travellers > 1) {
-                    setState(() {
-                      travellers--;
-                      hasSearched = false;
-                    });
-                  }
-                },
-              ),
+              _counterButton(Icons.remove, () {
+                if (travellers > 1) {
+                  setState(() {
+                    travellers--;
+                    hasSearched = false;
+                  });
+                }
+              }),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
@@ -333,17 +302,14 @@ class _SmartTourFinderScreenState
                   ),
                 ),
               ),
-              _counterButton(
-                Icons.add,
-                    () {
-                  if (travellers < 20) {
-                    setState(() {
-                      travellers++;
-                      hasSearched = false;
-                    });
-                  }
-                },
-              ),
+              _counterButton(Icons.add, () {
+                if (travellers < 20) {
+                  setState(() {
+                    travellers++;
+                    hasSearched = false;
+                  });
+                }
+              }),
             ],
           ),
         ),
@@ -351,10 +317,7 @@ class _SmartTourFinderScreenState
     );
   }
 
-  Widget _counterButton(
-      IconData icon,
-      VoidCallback onTap,
-      ) {
+  Widget _counterButton(IconData icon, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(9),
@@ -365,11 +328,7 @@ class _SmartTourFinderScreenState
           color: const Color(0xFFEAF4F0),
           borderRadius: BorderRadius.circular(9),
         ),
-        child: Icon(
-          icon,
-          color: finderPrimary,
-          size: 18,
-        ),
+        child: Icon(icon, color: finderPrimary, size: 18),
       ),
     );
   }
@@ -389,18 +348,14 @@ class _SmartTourFinderScreenState
         const SizedBox(height: 5),
         const Text(
           'Select all the experiences you enjoy.',
-          style: TextStyle(
-            color: finderMuted,
-            fontSize: 12,
-          ),
+          style: TextStyle(color: finderMuted, fontSize: 12),
         ),
         const SizedBox(height: 14),
         Wrap(
           spacing: 9,
           runSpacing: 10,
           children: interests.map((interest) {
-            final selected =
-            selectedInterests.contains(interest);
+            final selected = selectedInterests.contains(interest);
 
             return FilterChip(
               label: Text(interest),
@@ -419,18 +374,14 @@ class _SmartTourFinderScreenState
               backgroundColor: Colors.white,
               checkmarkColor: finderAccent,
               labelStyle: TextStyle(
-                color: selected
-                    ? finderPrimary
-                    : finderMuted,
+                color: selected ? finderPrimary : finderMuted,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(
-                  color: selected
-                      ? finderAccent
-                      : const Color(0xFFE8ECE9),
+                  color: selected ? finderAccent : const Color(0xFFE8ECE9),
                 ),
               ),
             );
@@ -461,10 +412,7 @@ class _SmartTourFinderScreenState
             SizedBox(width: 9),
             Text(
               'Find My Best Tour',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
           ],
         ),
@@ -483,11 +431,7 @@ class _SmartTourFinderScreenState
         ),
         child: const Column(
           children: [
-            Icon(
-              Icons.search_off_rounded,
-              size: 35,
-              color: finderMuted,
-            ),
+            Icon(Icons.search_off_rounded, size: 35, color: finderMuted),
             SizedBox(height: 10),
             Text(
               'No matching tours found',
@@ -501,11 +445,7 @@ class _SmartTourFinderScreenState
             Text(
               'Try increasing your budget or selecting different interests.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: finderMuted,
-                fontSize: 12,
-                height: 1.5,
-              ),
+              style: TextStyle(color: finderMuted, fontSize: 12, height: 1.5),
             ),
           ],
         ),
@@ -530,41 +470,31 @@ class _SmartTourFinderScreenState
         const SizedBox(height: 6),
         Text(
           '${recommendedTours.length} tours match your budget.',
-          style: const TextStyle(
-            color: finderMuted,
-            fontSize: 12,
-          ),
+          style: const TextStyle(color: finderMuted, fontSize: 12),
         ),
         const SizedBox(height: 17),
-        ...List.generate(
-          recommendedTours.length,
-              (index) {
-            final tour = recommendedTours[index];
+        ...List.generate(recommendedTours.length, (index) {
+          final tour = recommendedTours[index];
 
-            final price =
-            double.parse(tour['pricePerPerson']!);
+          final price = double.parse(tour['pricePerPerson']!);
 
-            final totalPrice = price * travellers;
+          final totalPrice = price * travellers;
 
-            final matchedInterests =
-            tour['interests']!.split(',')
-                .where(
-                  (interest) =>
-                  selectedInterests.contains(interest),
-            )
-                .toList();
+          final matchedInterests = tour['interests']!
+              .split(',')
+              .where((interest) => selectedInterests.contains(interest))
+              .toList();
 
-            final isBestMatch = index == 0;
+          final isBestMatch = index == 0;
 
-            return _buildRecommendationCard(
-              tour: tour,
-              totalPrice: totalPrice,
-              budget: budget,
-              matchedInterests: matchedInterests,
-              isBestMatch: isBestMatch,
-            );
-          },
-        ),
+          return _buildRecommendationCard(
+            tour: tour,
+            totalPrice: totalPrice,
+            budget: budget,
+            matchedInterests: matchedInterests,
+            isBestMatch: isBestMatch,
+          );
+        }),
       ],
     );
   }
@@ -584,9 +514,7 @@ class _SmartTourFinderScreenState
         color: Colors.white,
         borderRadius: BorderRadius.circular(17),
         border: Border.all(
-          color: isBestMatch
-              ? finderAccent
-              : const Color(0xFFE8ECE9),
+          color: isBestMatch ? finderAccent : const Color(0xFFE8ECE9),
           width: isBestMatch ? 1.4 : 1,
         ),
       ),
@@ -657,10 +585,7 @@ class _SmartTourFinderScreenState
                 const SizedBox(height: 5),
                 Text(
                   tour['location']!,
-                  style: const TextStyle(
-                    color: finderMuted,
-                    fontSize: 12,
-                  ),
+                  style: const TextStyle(color: finderMuted, fontSize: 12),
                 ),
                 const SizedBox(height: 13),
                 Row(
@@ -673,10 +598,7 @@ class _SmartTourFinderScreenState
                     const SizedBox(width: 6),
                     Text(
                       tour['duration']!,
-                      style: const TextStyle(
-                        color: finderMuted,
-                        fontSize: 12,
-                      ),
+                      style: const TextStyle(color: finderMuted, fontSize: 12),
                     ),
                   ],
                 ),
@@ -687,10 +609,7 @@ class _SmartTourFinderScreenState
                     const Expanded(
                       child: Text(
                         'Total package cost',
-                        style: TextStyle(
-                          color: finderMuted,
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: finderMuted, fontSize: 12),
                       ),
                     ),
                     Text(
@@ -706,10 +625,7 @@ class _SmartTourFinderScreenState
                 const SizedBox(height: 5),
                 Text(
                   '${formatPrice(totalPrice / travellers)} per person',
-                  style: const TextStyle(
-                    color: finderMuted,
-                    fontSize: 11,
-                  ),
+                  style: const TextStyle(color: finderMuted, fontSize: 11),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -774,16 +690,13 @@ class _SmartTourFinderScreenState
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) =>
-                              TourDetailsScreen(tour: tour),
+                          builder: (context) => TourDetailsScreen(tour: tour),
                         ),
                       );
                     },
                     style: OutlinedButton.styleFrom(
                       foregroundColor: finderPrimary,
-                      side: const BorderSide(
-                        color: finderPrimary,
-                      ),
+                      side: const BorderSide(color: finderPrimary),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
