@@ -1,12 +1,7 @@
-
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import '../../services/wishlist_service.dart';
 import '../tours/tour_details_screen.dart';
-
-const Color wishlistPrimary = Color(0xFF102C35);
-const Color wishlistAccent = Color(0xFF18A999);
-const Color wishlistBackground = Color(0xFFF7F7F2);
-const Color wishlistMuted = Color(0xFF778387);
 
 class WishlistScreen extends StatelessWidget {
   const WishlistScreen({super.key});
@@ -14,16 +9,17 @@ class WishlistScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: wishlistBackground,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: wishlistBackground,
+        backgroundColor: AppColors.background,
         elevation: 0,
         title: const Text(
-          'My Wishlist',
+          'Saved Trips',
           style: TextStyle(
-            color: wishlistPrimary,
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary,
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'serif',
           ),
         ),
         centerTitle: false,
@@ -44,32 +40,32 @@ class WishlistScreen extends StatelessWidget {
                       height: 90,
                       width: 90,
                       decoration: const BoxDecoration(
-                        color: Color(0xFFDDF2EB),
+                        color: AppColors.lightGreenPill,
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
                         Icons.favorite_border_rounded,
                         size: 42,
-                        color: wishlistAccent,
+                        color: AppColors.forestGreen,
                       ),
                     ),
                     const SizedBox(height: 22),
                     const Text(
-                      'Your wishlist is empty',
+                      'Your saved trips list is empty',
                       style: TextStyle(
-                        color: wishlistPrimary,
+                        color: AppColors.textPrimary,
                         fontSize: 19,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Save the tours you love and find them here later.',
+                      'Save the tours you love and find them here anytime.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: wishlistMuted,
+                        color: AppColors.textSecondary,
                         fontSize: 13,
-                        height: 1.6,
+                        height: 1.5,
                       ),
                     ),
                   ],
@@ -88,7 +84,14 @@ class WishlistScreen extends StatelessWidget {
               return Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: Column(
@@ -98,18 +101,18 @@ class WishlistScreen extends StatelessWidget {
                       children: [
                         Image.network(
                           tour['image'] ?? '',
-                          height: 175,
+                          height: 180,
                           width: double.infinity,
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) {
                             return Container(
-                              height: 175,
-                              color: const Color(0xFFDDECE5),
+                              height: 180,
+                              color: AppColors.lightGreenPill,
                               child: const Center(
                                 child: Icon(
                                   Icons.landscape_rounded,
                                   size: 45,
-                                  color: wishlistAccent,
+                                  color: AppColors.forestGreen,
                                 ),
                               ),
                             );
@@ -127,7 +130,7 @@ class WishlistScreen extends StatelessWidget {
                               },
                               icon: const Icon(
                                 Icons.favorite_rounded,
-                                color: wishlistAccent,
+                                color: Colors.redAccent,
                               ),
                             ),
                           ),
@@ -142,17 +145,18 @@ class WishlistScreen extends StatelessWidget {
                           Text(
                             tour['name'] ?? '',
                             style: const TextStyle(
-                              color: wishlistPrimary,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: 'serif',
                             ),
                           ),
-                          const SizedBox(height: 7),
+                          const SizedBox(height: 6),
                           Row(
                             children: [
                               const Icon(
-                                Icons.location_on_outlined,
-                                color: wishlistAccent,
+                                Icons.location_on_rounded,
+                                color: AppColors.forestGreen,
                                 size: 16,
                               ),
                               const SizedBox(width: 4),
@@ -160,8 +164,8 @@ class WishlistScreen extends StatelessWidget {
                                 child: Text(
                                   tour['location'] ?? '',
                                   style: const TextStyle(
-                                    color: wishlistMuted,
-                                    fontSize: 12,
+                                    color: AppColors.textSecondary,
+                                    fontSize: 13,
                                   ),
                                 ),
                               ),
@@ -174,13 +178,21 @@ class WishlistScreen extends StatelessWidget {
                                 child: Text(
                                   tour['price'] ?? '',
                                   style: const TextStyle(
-                                    color: wishlistPrimary,
-                                    fontSize: 17,
+                                    color: AppColors.forestGreen,
+                                    fontSize: 18,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
                               ),
-                              TextButton(
+                              FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppColors.forestGreen,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 16, vertical: 8),
+                                ),
                                 onPressed: () {
                                   Navigator.push(
                                     context,
@@ -193,8 +205,8 @@ class WishlistScreen extends StatelessWidget {
                                 child: const Text(
                                   'View Details',
                                   style: TextStyle(
-                                    color: wishlistAccent,
-                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
                                   ),
                                 ),
                               ),
