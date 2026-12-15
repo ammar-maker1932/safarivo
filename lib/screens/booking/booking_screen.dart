@@ -1,20 +1,13 @@
-
 import 'package:flutter/material.dart';
+
+import '../../theme/app_theme.dart';
 import 'booking_confirmation_screen.dart';
 import '../../services/booking_service.dart';
-
-const Color bookingPrimary = Color(0xFF102C35);
-const Color bookingAccent = Color(0xFF18A999);
-const Color bookingBackground = Color(0xFFF7F7F2);
-const Color bookingMuted = Color(0xFF778387);
 
 class BookingScreen extends StatefulWidget {
   final Map<String, String> tour;
 
-  const BookingScreen({
-    super.key,
-    required this.tour,
-  });
+  const BookingScreen({super.key, required this.tour});
 
   @override
   State<BookingScreen> createState() => _BookingScreenState();
@@ -31,9 +24,7 @@ class _BookingScreenState extends State<BookingScreen> {
   int travellers = 1;
 
   int get pricePerPerson {
-    return int.parse(
-      widget.tour['price']!.replaceAll(RegExp(r'[^0-9]'), ''),
-    );
+    return int.parse(widget.tour['price']!.replaceAll(RegExp(r'[^0-9]'), ''));
   }
 
   int get totalPrice => pricePerPerson * travellers;
@@ -47,10 +38,7 @@ class _BookingScreenState extends State<BookingScreen> {
   }
 
   String formatPrice(int price) {
-    return 'Rs. ${price.toString().replaceAllMapped(
-      RegExp(r'(\d)(?=(\d{3})+$)'),
-          (match) => '${match[1]},',
-    )}';
+    return 'PKR ${price.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (match) => '${match[1]},')}';
   }
 
   Future<void> _selectDate() async {
@@ -63,8 +51,8 @@ class _BookingScreenState extends State<BookingScreen> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: bookingPrimary,
-              secondary: bookingAccent,
+              primary: AppColors.forestGreen,
+              secondary: AppColors.emerald,
             ),
           ),
           child: child!,
@@ -79,13 +67,10 @@ class _BookingScreenState extends State<BookingScreen> {
     }
   }
 
-
   void _continueBooking() {
     if (selectedDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select your travel date.'),
-        ),
+        const SnackBar(content: Text('Please select your travel date.')),
       );
       return;
     }
@@ -120,23 +105,19 @@ class _BookingScreenState extends State<BookingScreen> {
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
     final tour = widget.tour;
 
     return Scaffold(
-      backgroundColor: bookingBackground,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: bookingBackground,
-        foregroundColor: bookingPrimary,
+        backgroundColor: AppColors.background,
+        foregroundColor: AppColors.forestGreen,
         elevation: 0,
         title: const Text(
           'Complete Your Booking',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
       ),
       body: SafeArea(
@@ -188,9 +169,8 @@ class _BookingScreenState extends State<BookingScreen> {
                           keyboardType: TextInputType.emailAddress,
                           validator: (value) {
                             if (value == null ||
-                                !RegExp(
-                                  r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                                ).hasMatch(value.trim())) {
+                                !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                                    .hasMatch(value.trim())) {
                               return 'Enter a valid email address';
                             }
                             return null;
@@ -204,8 +184,7 @@ class _BookingScreenState extends State<BookingScreen> {
                           icon: Icons.phone_outlined,
                           keyboardType: TextInputType.phone,
                           validator: (value) {
-                            if (value == null ||
-                                value.trim().length < 10) {
+                            if (value == null || value.trim().length < 10) {
                               return 'Enter a valid phone number';
                             }
                             return null;
@@ -227,7 +206,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     child: FilledButton(
                       onPressed: _continueBooking,
                       style: FilledButton.styleFrom(
-                        backgroundColor: bookingPrimary,
+                        backgroundColor: AppColors.forestGreen,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
@@ -247,7 +226,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     child: Text(
                       'No payment will be collected at this stage.',
                       style: TextStyle(
-                        color: bookingMuted,
+                        color: AppColors.textSecondary,
                         fontSize: 12,
                       ),
                     ),
@@ -265,7 +244,7 @@ class _BookingScreenState extends State<BookingScreen> {
     return Text(
       title,
       style: const TextStyle(
-        color: bookingPrimary,
+        color: AppColors.forestGreen,
         fontSize: 18,
         fontWeight: FontWeight.w700,
       ),
@@ -306,7 +285,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 Text(
                   tour['name']!,
                   style: const TextStyle(
-                    color: bookingPrimary,
+                    color: AppColors.forestGreen,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -315,7 +294,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 Text(
                   tour['location']!,
                   style: const TextStyle(
-                    color: bookingMuted,
+                    color: AppColors.textSecondary,
                     fontSize: 13,
                   ),
                 ),
@@ -323,7 +302,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 Text(
                   tour['duration']!,
                   style: const TextStyle(
-                    color: bookingPrimary,
+                    color: AppColors.forestGreen,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                   ),
@@ -332,7 +311,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 Text(
                   '${tour['price']} / person',
                   style: const TextStyle(
-                    color: bookingAccent,
+                    color: AppColors.emerald,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -351,7 +330,7 @@ class _BookingScreenState extends State<BookingScreen> {
         const Text(
           'Travel Date',
           style: TextStyle(
-            color: bookingPrimary,
+            color: AppColors.forestGreen,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -361,10 +340,7 @@ class _BookingScreenState extends State<BookingScreen> {
           borderRadius: BorderRadius.circular(12),
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 17,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
@@ -374,7 +350,7 @@ class _BookingScreenState extends State<BookingScreen> {
               children: [
                 const Icon(
                   Icons.calendar_month_outlined,
-                  color: bookingAccent,
+                  color: AppColors.emerald,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -384,15 +360,15 @@ class _BookingScreenState extends State<BookingScreen> {
                         : '${selectedDate!.day}/${selectedDate!.month}/${selectedDate!.year}',
                     style: TextStyle(
                       color: selectedDate == null
-                          ? bookingMuted
-                          : bookingPrimary,
+                          ? AppColors.textSecondary
+                          : AppColors.forestGreen,
                       fontSize: 14,
                     ),
                   ),
                 ),
                 const Icon(
                   Icons.keyboard_arrow_down,
-                  color: bookingMuted,
+                  color: AppColors.textSecondary,
                 ),
               ],
             ),
@@ -418,7 +394,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 Text(
                   'Travellers',
                   style: TextStyle(
-                    color: bookingPrimary,
+                    color: AppColors.forestGreen,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -426,7 +402,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 Text(
                   'Number of people',
                   style: TextStyle(
-                    color: bookingMuted,
+                    color: AppColors.textSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -438,12 +414,12 @@ class _BookingScreenState extends State<BookingScreen> {
                 ? () => setState(() => travellers--)
                 : null,
             icon: const Icon(Icons.remove_circle_outline),
-            color: bookingAccent,
+            color: AppColors.emerald,
           ),
           Text(
             '$travellers',
             style: const TextStyle(
-              color: bookingPrimary,
+              color: AppColors.forestGreen,
               fontWeight: FontWeight.w700,
               fontSize: 16,
             ),
@@ -453,7 +429,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 ? () => setState(() => travellers++)
                 : null,
             icon: const Icon(Icons.add_circle_outline),
-            color: bookingAccent,
+            color: AppColors.emerald,
           ),
         ],
       ),
@@ -474,7 +450,7 @@ class _BookingScreenState extends State<BookingScreen> {
         Text(
           label,
           style: const TextStyle(
-            color: bookingPrimary,
+            color: AppColors.forestGreen,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -485,7 +461,7 @@ class _BookingScreenState extends State<BookingScreen> {
           validator: validator,
           decoration: InputDecoration(
             hintText: hint,
-            prefixIcon: Icon(icon, color: bookingMuted, size: 20),
+            prefixIcon: Icon(icon, color: AppColors.textSecondary, size: 20),
             filled: true,
             fillColor: Colors.white,
             contentPadding: const EdgeInsets.symmetric(
@@ -503,7 +479,7 @@ class _BookingScreenState extends State<BookingScreen> {
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
-                color: bookingAccent,
+                color: AppColors.emerald,
                 width: 1.4,
               ),
             ),
@@ -522,41 +498,27 @@ class _BookingScreenState extends State<BookingScreen> {
       ),
       child: Column(
         children: [
-          _priceRow(
-            'Price per person',
-            formatPrice(pricePerPerson),
-          ),
+          _priceRow('Price per person', formatPrice(pricePerPerson)),
           const SizedBox(height: 12),
-          _priceRow(
-            'Travellers',
-            '$travellers',
-          ),
+          _priceRow('Travellers', '$travellers'),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 14),
             child: Divider(height: 1),
           ),
-          _priceRow(
-            'Estimated Total',
-            formatPrice(totalPrice),
-            isTotal: true,
-          ),
+          _priceRow('Estimated Total', formatPrice(totalPrice), isTotal: true),
         ],
       ),
     );
   }
 
-  Widget _priceRow(
-      String title,
-      String value, {
-        bool isTotal = false,
-      }) {
+  Widget _priceRow(String title, String value, {bool isTotal = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           title,
           style: TextStyle(
-            color: isTotal ? bookingPrimary : bookingMuted,
+            color: isTotal ? AppColors.forestGreen : AppColors.textSecondary,
             fontSize: isTotal ? 15 : 14,
             fontWeight: isTotal ? FontWeight.w700 : FontWeight.w400,
           ),
@@ -564,7 +526,7 @@ class _BookingScreenState extends State<BookingScreen> {
         Text(
           value,
           style: TextStyle(
-            color: isTotal ? bookingAccent : bookingPrimary,
+            color: isTotal ? AppColors.emerald : AppColors.forestGreen,
             fontSize: isTotal ? 17 : 14,
             fontWeight: FontWeight.w700,
           ),
