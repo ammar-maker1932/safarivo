@@ -2,11 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 
 class PythonAIService {
-  // Default for the Safarivo-AI Flask server on this development Mac.
-  // Override with SAFARIVO_AI_URL when the computer's LAN IP changes.
+  // Default for the Safarivo-AI Flask server on this Mac's current Wi-Fi.
+  // Override with SAFARIVO_AI_URL if the Mac's LAN IP changes.
   static const String baseUrl = String.fromEnvironment(
     'SAFARIVO_AI_URL',
-    defaultValue: 'http://192.168.10.14:5000',
+    defaultValue: 'http://172.28.34.68:5001',
   );
   static String get _apiRoot => baseUrl.replaceFirst(RegExp(r'/$'), '');
 
@@ -44,7 +44,7 @@ class PythonAIService {
       return decoded;
     } catch (_) {
       return _unavailableReply(
-        'I can’t reach the Safarivo AI planner right now. Start the Safarivo-AI server on your computer and try again.',
+        'I can’t reach the Safarivo AI planner at $_apiRoot. Check that the server is running and that this phone and your computer are on the same Wi-Fi network.',
       );
     } finally {
       client.close();

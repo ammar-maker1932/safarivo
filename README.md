@@ -17,19 +17,22 @@ source .venv/bin/activate
 python app.py
 ```
 
-Then run this Flutter app. Its default AI URL is the current Mac Wi-Fi address
-(`http://192.168.10.14:5000`), so it can reach the Flask service from a phone on
-the same Wi-Fi network.
+Then run this Flutter app. The Flask service listens on port `5001`. The app's
+current default AI URL is
+`http://172.28.34.68:5001`, the Mac's current Wi-Fi address. Both the phone and
+Mac must stay on the same Wi-Fi network.
 
 If your computer's Wi-Fi IP changes, pass the new address when running Flutter:
 
 ```sh
-flutter run --dart-define=SAFARIVO_AI_URL=http://YOUR_COMPUTER_IP:5000
+flutter run --dart-define=SAFARIVO_AI_URL=http://YOUR_COMPUTER_IP:5001
 ```
 
-Keep the phone and computer on the same Wi-Fi network. The Flask service must
-remain running while you use the AI assistant. Check `http://192.168.10.14:5000/health`
-in a browser on the phone; it should return a small JSON status response.
+To find the Mac's current Wi-Fi address, run `ipconfig getifaddr en0`. If it
+changes, replace the default address above (or use the `--dart-define` command).
+The Flask service must remain running while you use the AI assistant. Check
+`http://YOUR_COMPUTER_IP:5001/health` in the phone's browser; it should return
+JSON with `"status": "ok"`.
 
 A few resources to get you started if this is your first Flutter project:
 
