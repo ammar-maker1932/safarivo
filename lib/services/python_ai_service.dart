@@ -1,24 +1,90 @@
-
 import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'dart:io';
 
 class PythonAIService {
-  static const String baseUrl = 'http://192.168.10.5:5000';
+  // Default for the Safarivo-AI Flask server on this development Mac.
+  // Override with SAFARIVO_AI_URL when the computer's LAN IP changes.
+  static const String baseUrl = String.fromEnvironment(
+    'SAFARIVO_AI_URL',
+    defaultValue: 'http://192.168.10.14:5000',
+  );
+  static String get _apiRoot => baseUrl.replaceFirst(RegExp(r'/$'), '');
 
-  static Future<String> sendMessage(String message) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/chat'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'message': message,
-      }),
-    );
+  static final String sessionId =
+      'safarivo_${DateTime.now().millisecondsSinceEpoch}';
 
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      return data['message'] ?? 'No response received.';
+  static Future<Map<String, dynamic>> sendMessage(String message) async {
+    final client = HttpClient();
+
+    try {
+      final request = await client.postUrl(Uri.parse('$_apiRoot/chat'));
+
+      request.headers.contentType = ContentType.json;
+
+      request.write(jsonEncode({'message': message, 'session_id': sessionId}));
+
+      final response = await request.close().timeout(
+        const Duration(seconds: 20),
+      );
+
+      final responseBody = await response.transform(utf8.decoder).join();
+
+      if (response.statusCode != 200) {
+        return _unavailableReply(
+          'The Safarivo trip planner returned an error (${response.statusCode}). Please try again.',
+        );
+      }
+
+      final decoded = jsonDecode(responseBody);
+      if (decoded is! Map<String, dynamic>) {
+        return _unavailableReply(
+          'I received an unexpected reply. Please try again.',
+        );
+      }
+      return decoded;
+    } catch (_) {
+      return _unavailableReply(
+        'I can’t reach the Safarivo AI planner right now. Start the Safarivo-AI server on your computer and try again.',
+      );
+    } finally {
+      client.close();
     }
+  }
 
-    throw Exception('Python backend connection failed');
+  static Map<String, dynamic> _unavailableReply(String message) {
+    return {
+      'message': message,
+      'recommendations': <dynamic>[],
+      'options': [
+        {'label': 'Try again', 'value': 'Hello'},
+      ],
+    };
+  }
+
+  static Future<void> resetConversation() async {
+    if (baseUrl.isEmpty) return;
+    final client = HttpClient();
+
+    try {
+      final request = await client.postUrl(Uri.parse('$_apiRoot/reset'));
+
+      request.headers.contentType = ContentType.json;
+
+      request.write(jsonEncode({'session_id': sessionId}));
+
+      final response = await request.close().timeout(
+        const Duration(seconds: 20),
+      );
+
+      await response.drain();
+
+      if (response.statusCode != 200) {
+        throw Exception('Could not reset conversation');
+      }
+    } catch (_) {
+      // The next chat request will show a clear connection message if offline.
+    } finally {
+      client.close();
+    }
   }
 }
