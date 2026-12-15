@@ -1,11 +1,10 @@
-
 import 'package:flutter/material.dart';
-import '../wishlist/wishlist_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
-const Color profilePrimary = Color(0xFF102C35);
-const Color profileAccent = Color(0xFF18A999);
-const Color profileBackground = Color(0xFFF7F7F2);
-const Color profileMuted = Color(0xFF778387);
+import '../../theme/app_theme.dart';
+import '../wishlist/wishlist_screen.dart';
+import '../../services/auth_service.dart';
+import '../auth/login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -15,16 +14,55 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  String userName = 'Ammar Rauf';
-  String userEmail = 'ammar@example.com';
-  String userPhone = '+92 300 1234567';
+  late String userName;
+  late String userEmail;
+
+  User? get currentUser => FirebaseAuth.instance.currentUser;
+
+  @override
+  void initState() {
+    super.initState();
+    userName = currentUser?.displayName?.trim().isNotEmpty == true
+        ? currentUser!.displayName!.trim()
+        : 'Traveler';
+    userEmail = currentUser?.email ?? 'Guest session';
+  }
+
+  Future<void> _confirmLogout() async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text('You can sign back in anytime to see your trips.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+    if (shouldLogout != true || !mounted) return;
+    try {
+      await AuthService().signOut();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not log out. Please try again.')),
+        );
+      }
+    }
+  }
 
   void _showEditProfile() {
     final nameController = TextEditingController(text: userName);
     final emailController = TextEditingController(text: userEmail);
-    final phoneController = TextEditingController(text: userPhone);
 
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -45,49 +83,67 @@ class _ProfileScreenState extends State<ProfileScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Text(
-                  'Edit profile',
+                  'Edit Profile',
                   style: TextStyle(
                     fontSize: 21,
-                    fontWeight: FontWeight.w800,
-                    color: profilePrimary,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 20),
-                _editField('Full name', nameController),
+                _editField('Full Name', nameController),
                 const SizedBox(height: 14),
-                _editField('Email address', emailController),
-                const SizedBox(height: 14),
-                _editField('Phone number', phoneController),
+                TextField(
+                  controller: emailController,
+                  readOnly: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Email address',
+                    helperText: 'Email is managed by your sign-in provider.',
+                  ),
+                ),
                 const SizedBox(height: 22),
                 SizedBox(
                   width: double.infinity,
                   height: 52,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: profilePrimary,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.forestGreen,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(30),
                       ),
                     ),
-                    onPressed: () {
-                      if (nameController.text.trim().isEmpty ||
-                          emailController.text.trim().isEmpty) {
+                    onPressed: () async {
+                      final name = nameController.text.trim();
+                      if (name.isEmpty) {
                         return;
                       }
-
-                      setState(() {
-                        userName = nameController.text.trim();
-                        userEmail = emailController.text.trim();
-                        userPhone = phoneController.text.trim();
-                      });
-
-                      Navigator.pop(sheetContext);
+                      try {
+                        await AuthService().updateProfile(name: name);
+                        if (!mounted) return;
+                        setState(() => userName = name);
+                        Navigator.pop(context);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Profile updated successfully'),
+                          ),
+                        );
+                      } catch (_) {
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Could not update your name. Please try again.',
+                            ),
+                          ),
+                        );
+                      }
                     },
                     child: const Text(
-                      'Save changes',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                      'Save Changes',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
@@ -96,7 +152,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         );
       },
-    );
+    ).whenComplete(() {
+      nameController.dispose();
+      emailController.dispose();
+    });
   }
 
   Widget _editField(String label, TextEditingController controller) {
@@ -106,23 +165,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Text(
           label,
           style: const TextStyle(
-            color: profilePrimary,
             fontSize: 13,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.bold,
+            color: AppColors.textPrimary,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         TextField(
           controller: controller,
           decoration: InputDecoration(
-            filled: true,
-            fillColor: profileBackground,
+            fillColor: AppColors.background,
             contentPadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 15,
+              horizontal: 16,
+              vertical: 12,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(20),
               borderSide: BorderSide.none,
             ),
           ),
@@ -131,390 +189,209 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
-  void _showLogoutDialog() {
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Log out?'),
-          content: const Text(
-            'Are you sure you want to log out of your account?',
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                _showMessage('Logout will be connected with Firebase later.');
-              },
-              child: const Text(
-                'Log out',
-                style: TextStyle(color: Colors.red),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(22, 22, 22, 30),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 700),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'My Profile',
-                  style: TextStyle(
-                    fontSize: 27,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.8,
-                    color: profilePrimary,
-                  ),
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        title: const Text(
+          'Profile',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'serif',
+          ),
+        ),
+        centerTitle: false,
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          child: Column(
+            children: [
+              // User Card Header
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Manage your account and travel preferences.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: profileMuted,
-                  ),
-                ),
-                const SizedBox(height: 25),
-
-                _buildProfileCard(),
-
-                const SizedBox(height: 28),
-                _sectionTitle('My travel'),
-                const SizedBox(height: 12),
-
-                _buildMenuCard([
-                  _menuItem(
-                    icon: Icons.luggage_outlined,
-                    title: 'My Bookings',
-                    subtitle: 'View your upcoming and past trips',
-                    onTap: () => _showMessage(
-                      'My Bookings screen is coming next.',
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 36,
+                      backgroundColor: AppColors.forestGreen,
+                      backgroundImage: currentUser?.photoURL == null
+                          ? null
+                          : NetworkImage(currentUser!.photoURL!),
+                      child: currentUser?.photoURL != null
+                          ? null
+                          : Text(
+                              userName.isNotEmpty
+                                  ? userName[0].toUpperCase()
+                                  : 'T',
+                              style: const TextStyle(
+                                fontSize: 28,
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                     ),
-                  ),
-                  _menuItem(
-                    icon: Icons.favorite_border_rounded,
-                    title: 'My Wishlist',
-                    subtitle: 'Your saved destinations and tours',
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const WishlistScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                ]),
-
-                const SizedBox(height: 25),
-                _sectionTitle('Preferences & support'),
-                const SizedBox(height: 12),
-
-                _buildMenuCard([
-                  _menuItem(
-                    icon: Icons.notifications_none_rounded,
-                    title: 'Notifications',
-                    subtitle: 'Manage your travel updates',
-                    onTap: () => _showMessage(
-                      'Notification settings are coming soon.',
-                    ),
-                  ),
-                  _menuItem(
-                    icon: Icons.language_rounded,
-                    title: 'Language',
-                    subtitle: 'English',
-                    onTap: () => _showMessage(
-                      'Language options are coming soon.',
-                    ),
-                  ),
-                  _menuItem(
-                    icon: Icons.help_outline_rounded,
-                    title: 'Help Center',
-                    subtitle: 'Get help with your trips',
-                    onTap: () => _showMessage(
-                      'Help Center is coming soon.',
-                    ),
-                  ),
-                  _menuItem(
-                    icon: Icons.info_outline_rounded,
-                    title: 'About Safarivo',
-                    subtitle: 'Learn more about our app',
-                    onTap: () => _showMessage(
-                      'About Safarivo page is coming soon.',
-                    ),
-                    showDivider: false,
-                  ),
-                ]),
-
-                const SizedBox(height: 25),
-
-                InkWell(
-                  onTap: _showLogoutDialog,
-                  borderRadius: BorderRadius.circular(15),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 17,
-                      vertical: 17,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(
-                          Icons.logout_rounded,
-                          color: Colors.redAccent,
-                          size: 21,
-                        ),
-                        SizedBox(width: 13),
-                        Text(
-                          'Log out',
-                          style: TextStyle(
-                            color: Colors.redAccent,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            userName,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary,
+                            ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 4),
+                          Text(
+                            userEmail,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                        ],
+                      ),
                     ),
-                  ),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.edit_outlined,
+                        color: AppColors.forestGreen,
+                      ),
+                      onPressed: _showEditProfile,
+                    ),
+                  ],
                 ),
+              ),
+              const SizedBox(height: 24),
 
-                const SizedBox(height: 24),
-                const Center(
-                  child: Text(
-                    'SAFARIVO  •  YOUR NEXT ADVENTURE',
-                    style: TextStyle(
-                      fontSize: 9,
-                      letterSpacing: 1.5,
-                      fontWeight: FontWeight.w600,
-                      color: profileMuted,
-                    ),
-                  ),
+              // Options Group
+              _buildOptionGroup([
+                _buildOptionTile(
+                  icon: Icons.favorite_border_rounded,
+                  title: 'Saved Trips',
+                  subtitle: 'View your bookmarked destinations',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const WishlistScreen()),
+                    );
+                  },
                 ),
-              ],
-            ),
+                _buildOptionTile(
+                  icon: Icons.notifications_none_rounded,
+                  title: 'Notifications',
+                  subtitle: 'Manage trip alerts and offer updates',
+                  onTap: () {},
+                ),
+                _buildOptionTile(
+                  icon: Icons.security_rounded,
+                  title: 'Privacy & Security',
+                  subtitle: 'Manage your password and data',
+                  onTap: () {},
+                ),
+                _buildOptionTile(
+                  icon: Icons.help_outline_rounded,
+                  title: 'Help & Support',
+                  subtitle: 'Get assistance and FAQs',
+                  onTap: () {},
+                ),
+              ]),
+              const SizedBox(height: 20),
+              _buildOptionGroup([
+                _buildOptionTile(
+                  icon: currentUser == null
+                      ? Icons.login_rounded
+                      : Icons.logout_rounded,
+                  title: currentUser == null ? 'Sign in' : 'Log out',
+                  subtitle: currentUser == null
+                      ? 'Sign in to keep your trips synced'
+                      : 'Sign out of your Safarivo account',
+                  onTap: currentUser == null
+                      ? () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const LoginScreen(),
+                          ),
+                        )
+                      : _confirmLogout,
+                ),
+              ]),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _buildProfileCard() {
+  Widget _buildOptionGroup(List<Widget> children) {
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(19),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 65,
-                height: 65,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFDDECE5),
-                  shape: BoxShape.circle,
-                ),
-                child: const Center(
-                  child: Text(
-                    'AR',
-                    style: TextStyle(
-                      color: profilePrimary,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 15),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      userName,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: profilePrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      userEmail,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: profileMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                onPressed: _showEditProfile,
-                tooltip: 'Edit profile',
-                icon: const Icon(
-                  Icons.edit_outlined,
-                  color: profileAccent,
-                  size: 21,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          const Divider(color: Color(0xFFF0F1ED), height: 1),
-          const SizedBox(height: 15),
-          Row(
-            children: [
-              const Icon(
-                Icons.phone_outlined,
-                size: 17,
-                color: profileMuted,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  userPhone,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: profilePrimary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              TextButton(
-                onPressed: _showEditProfile,
-                child: const Text(
-                  'Edit',
-                  style: TextStyle(
-                    color: profileAccent,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _sectionTitle(String title) {
-    return Text(
-      title,
-      style: const TextStyle(
-        fontSize: 17,
-        fontWeight: FontWeight.w800,
-        color: profilePrimary,
-        letterSpacing: -0.3,
-      ),
-    );
-  }
-
-  Widget _buildMenuCard(List<Widget> children) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(17),
       ),
       child: Column(children: children),
     );
   }
 
-  Widget _menuItem({
+  Widget _buildOptionTile({
     required IconData icon,
     required String title,
     required String subtitle,
     required VoidCallback onTap,
-    bool showDivider = true,
   }) {
-    return Column(
-      children: [
-        ListTile(
-          onTap: onTap,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 5,
-          ),
-          leading: Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: const Color(0xFFEAF4EF),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              icon,
-              color: profilePrimary,
-              size: 21,
-            ),
-          ),
-          title: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: profilePrimary,
-            ),
-          ),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              subtitle,
-              style: const TextStyle(
-                fontSize: 11,
-                color: profileMuted,
-              ),
-            ),
-          ),
-          trailing: const Icon(
-            Icons.chevron_right_rounded,
-            color: profileMuted,
-            size: 21,
-          ),
+    return ListTile(
+      leading: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: const BoxDecoration(
+          color: AppColors.lightGreenPill,
+          shape: BoxShape.circle,
         ),
-        if (showDivider)
-          const Padding(
-            padding: EdgeInsets.only(left: 72),
-            child: Divider(
-              height: 1,
-              color: Color(0xFFF0F1ED),
-            ),
-          ),
-      ],
+        child: Icon(icon, color: AppColors.forestGreen, size: 20),
+      ),
+      title: Text(
+        title,
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 15,
+          color: AppColors.textPrimary,
+        ),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+      ),
+      trailing: const Icon(
+        Icons.chevron_right_rounded,
+        color: AppColors.textSecondary,
+      ),
+      onTap: onTap,
     );
   }
 }
