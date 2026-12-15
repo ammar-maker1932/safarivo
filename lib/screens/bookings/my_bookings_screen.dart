@@ -1,11 +1,7 @@
-
 import 'package:flutter/material.dart';
-import '../../services/booking_service.dart';
 
-const Color myBookingPrimary = Color(0xFF102C35);
-const Color myBookingAccent = Color(0xFF18A999);
-const Color myBookingBackground = Color(0xFFF7F7F2);
-const Color myBookingMuted = Color(0xFF778387);
+import '../../theme/app_theme.dart';
+import '../../services/booking_service.dart';
 
 class MyBookingsScreen extends StatefulWidget {
   const MyBookingsScreen({super.key});
@@ -17,346 +13,337 @@ class MyBookingsScreen extends StatefulWidget {
 class _MyBookingsScreenState extends State<MyBookingsScreen> {
   int selectedTab = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    BookingService.instance.loadBookings();
+  }
+
   String _formatDate(DateTime date) {
     return '${date.day}/${date.month}/${date.year}';
   }
 
   String _formatPrice(int price) {
-    return 'Rs. ${price.toString().replaceAllMapped(
-      RegExp(r'(\d)(?=(\d{3})+$)'),
-          (match) => '${match[1]},',
-    )}';
+    return 'PKR ${price.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (match) => '${match[1]},')}';
   }
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: AnimatedBuilder(
-        animation: BookingService.instance,
-        builder: (context, child) {
-          final allBookings = BookingService.instance.bookings;
-          final now = DateTime.now();
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        title: const Text(
+          'My Trips & Bookings',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'serif',
+          ),
+        ),
+        centerTitle: false,
+      ),
+      body: SafeArea(
+        child: AnimatedBuilder(
+          animation: BookingService.instance,
+          builder: (context, child) {
+            final allBookings = BookingService.instance.bookings;
+            final now = DateTime.now();
 
-          final filteredBookings = allBookings.where((booking) {
-            final date = booking['travelDate'] as DateTime;
-            final isUpcoming = !DateUtils.dateOnly(date)
-                .isBefore(DateUtils.dateOnly(now));
+            final filteredBookings = allBookings.where((booking) {
+              final date = booking['travelDate'] as DateTime;
+              final isUpcoming = !DateUtils.dateOnly(date)
+                  .isBefore(DateUtils.dateOnly(now));
 
-            return selectedTab == 0 ? isUpcoming : !isUpcoming;
-          }).toList();
+              return selectedTab == 0 ? isUpcoming : !isUpcoming;
+            }).toList();
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(22, 22, 22, 30),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 700),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'My Bookings',
-                      style: TextStyle(
-                        fontSize: 27,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.8,
-                        color: myBookingPrimary,
+            return SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 700),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Keep track of your journeys.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Keep track of your travel plans.',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: myBookingMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 25),
+                      const SizedBox(height: 20),
+                      _buildTabs(),
+                      const SizedBox(height: 22),
+                      if (filteredBookings.isEmpty)
+                        _buildEmptyState()
+                      else
+                        ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: filteredBookings.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 16),
+                          itemBuilder: (context, index) {
+                            final booking = filteredBookings[index];
+                            final date = booking['travelDate'] as DateTime;
 
-                    _buildTabs(),
-
-                    const SizedBox(height: 22),
-
-                    if (filteredBookings.isEmpty)
-                      _buildEmptyState()
-                    else
-                      ...filteredBookings.map(_buildBookingCard),
-                  ],
+                            return Container(
+                              padding: const EdgeInsets.all(18),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: AppColors.cardBorder),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.03),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          booking['tourName'] ?? '',
+                                          style: const TextStyle(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.bold,
+                                            fontFamily: 'serif',
+                                            color: AppColors.textPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 6,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: selectedTab == 0
+                                              ? AppColors.lightGreenPill
+                                              : Colors.grey.shade100,
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          selectedTab == 0
+                                              ? 'Confirmed'
+                                              : 'Completed',
+                                          style: TextStyle(
+                                            color: selectedTab == 0
+                                                ? AppColors.forestGreen
+                                                : AppColors.textSecondary,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.calendar_today_rounded,
+                                        color: AppColors.forestGreen,
+                                        size: 16,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        _formatDate(date),
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.people_outline_rounded,
+                                        color: AppColors.forestGreen,
+                                        size: 16,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'Travelers: ${booking['travelers']}',
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        _formatPrice(
+                                          booking['totalPrice'] ?? 0,
+                                        ),
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.forestGreen,
+                                        ),
+                                      ),
+                                      Text(
+                                        'Booking #${booking['id'].toString().substring(0, 6)}',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
 
   Widget _buildTabs() {
     return Container(
-      padding: const EdgeInsets.all(5),
+      height: 48,
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(13),
+        color: AppColors.lightGreenPill,
+        borderRadius: BorderRadius.circular(25),
       ),
       child: Row(
         children: [
-          _tabButton('Upcoming', 0),
-          _tabButton('Past', 1),
-        ],
-      ),
-    );
-  }
-
-  Widget _tabButton(String title, int index) {
-    final isSelected = selectedTab == index;
-
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          setState(() {
-            selectedTab = index;
-          });
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: isSelected ? myBookingPrimary : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Text(
-            title,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: isSelected ? Colors.white : myBookingMuted,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
+          Expanded(
+            child: GestureDetector(
+              onTap: () {
+                setState(() {
+                  selectedTab = 0;
+                });
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                decoration: BoxDecoration(
+                  color: selectedTab == 0
+                      ? AppColors.forestGreen
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(21),
+                ),
+                child: Center(
+                  child: Text(
+                    'Upcoming',
+                    style: TextStyle(
+                      color: selectedTab == 0
+                          ? Colors.white
+                          : AppColors.textPrimary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
+          Expanded(
+            child: GestureDetector(
+              onTap: () {
+                setState(() {
+                  selectedTab = 1;
+                });
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                decoration: BoxDecoration(
+                  color: selectedTab == 1
+                      ? AppColors.forestGreen
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(21),
+                ),
+                child: Center(
+                  child: Text(
+                    'Past Trips',
+                    style: TextStyle(
+                      color: selectedTab == 1
+                          ? Colors.white
+                          : AppColors.textPrimary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildEmptyState() {
-    final isUpcoming = selectedTab == 0;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 25,
-        vertical: 45,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(19),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 76,
-            height: 76,
-            decoration: const BoxDecoration(
-              color: Color(0xFFEAF4EF),
-              shape: BoxShape.circle,
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 40),
+        child: Column(
+          children: [
+            Container(
+              width: 80,
+              height: 80,
+              decoration: const BoxDecoration(
+                color: AppColors.lightGreenPill,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.luggage_outlined,
+                size: 38,
+                color: AppColors.forestGreen,
+              ),
             ),
-            child: Icon(
-              isUpcoming
-                  ? Icons.luggage_outlined
-                  : Icons.history_rounded,
-              size: 35,
-              color: myBookingPrimary,
+            const SizedBox(height: 20),
+            Text(
+              selectedTab == 0 ? 'No upcoming bookings' : 'No past trips',
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
             ),
-          ),
-          const SizedBox(height: 18),
-          Text(
-            isUpcoming ? 'No upcoming trips' : 'No past trips yet',
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: myBookingPrimary,
+            const SizedBox(height: 8),
+            Text(
+              selectedTab == 0
+                  ? 'Your upcoming tour bookings will appear here.'
+                  : 'Your completed journeys will be saved here.',
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            isUpcoming
-                ? 'Your upcoming bookings will appear here.'
-                : 'Your completed travel history will appear here.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 13,
-              height: 1.5,
-              color: myBookingMuted,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBookingCard(Map<String, dynamic> booking) {
-    final tour = Map<String, String>.from(booking['tour']);
-    final travelDate = booking['travelDate'] as DateTime;
-    final travellers = booking['travellers'] as int;
-    final totalPrice = booking['totalPrice'] as int;
-
-    final isUpcoming = !DateUtils.dateOnly(travelDate)
-        .isBefore(DateUtils.dateOnly(DateTime.now()));
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 17),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(18),
-            ),
-            child: Image.network(
-              tour['image'] ?? '',
-              height: 175,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  height: 175,
-                  color: const Color(0xFFDDECE5),
-                  child: const Icon(
-                    Icons.landscape_outlined,
-                    size: 45,
-                    color: myBookingPrimary,
-                  ),
-                );
-              },
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(17),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        tour['name'] ?? 'Tour',
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: myBookingPrimary,
-                        ),
-                      ),
-                    ),
-                    _statusBadge(isUpcoming),
-                  ],
-                ),
-                const SizedBox(height: 7),
-                Text(
-                  tour['location'] ?? '',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: myBookingMuted,
-                  ),
-                ),
-                const SizedBox(height: 17),
-                _detailRow(
-                  Icons.calendar_today_outlined,
-                  'Travel date',
-                  _formatDate(travelDate),
-                ),
-                const SizedBox(height: 11),
-                _detailRow(
-                  Icons.people_outline_rounded,
-                  'Travellers',
-                  '$travellers ${travellers == 1 ? 'person' : 'people'}',
-                ),
-                const SizedBox(height: 11),
-                _detailRow(
-                  Icons.schedule_rounded,
-                  'Duration',
-                  tour['duration'] ?? 'Not available',
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 15),
-                  child: Divider(height: 1, color: Color(0xFFF0F1ED)),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Total amount',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: myBookingMuted,
-                      ),
-                    ),
-                    Text(
-                      _formatPrice(totalPrice),
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: myBookingAccent,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _statusBadge(bool isUpcoming) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 6,
-      ),
-      decoration: BoxDecoration(
-        color: isUpcoming
-            ? const Color(0xFFEAF4EF)
-            : const Color(0xFFF0F1ED),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        isUpcoming ? 'Confirmed' : 'Completed',
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w700,
-          color: isUpcoming ? myBookingAccent : myBookingMuted,
+          ],
         ),
       ),
-    );
-  }
-
-  Widget _detailRow(IconData icon, String label, String value) {
-    return Row(
-      children: [
-        Icon(icon, size: 17, color: myBookingAccent),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              color: myBookingMuted,
-            ),
-          ),
-        ),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: myBookingPrimary,
-          ),
-        ),
-      ],
     );
   }
 }
