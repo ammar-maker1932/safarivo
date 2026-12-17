@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 import '../../data/tour_data.dart';
+import '../../services/weather_service.dart';
 import 'tour_details_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
@@ -15,6 +16,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
   final TextEditingController searchController = TextEditingController();
 
   String selectedCategory = 'All';
+  String selectedWeatherDestination = 'Hunza';
+  late Future<CurrentWeather> _weatherFuture;
 
   final List<String> categories = [
     'All',
@@ -23,6 +26,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
     'Lakes',
     'Nature',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _weatherFuture = WeatherService.fetchCurrent(selectedWeatherDestination);
+  }
+
+  void _selectWeatherDestination(String destination) {
+    setState(() {
+      selectedWeatherDestination = destination;
+      _weatherFuture = WeatherService.fetchCurrent(destination);
+    });
+  }
 
   @override
   void dispose() {
@@ -66,6 +82,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
               // Categories Horizontal Scroll Bar
               _buildCategoryPills(),
+              const SizedBox(height: 18),
+              _buildWeatherCard(),
               const SizedBox(height: 24),
 
               // Featured Recommended Card
@@ -110,6 +128,124 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildWeatherCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Weather right now',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              DropdownButton<String>(
+                value: selectedWeatherDestination,
+                underline: const SizedBox.shrink(),
+                items: const ['Hunza', 'Skardu', 'Naran', 'Swat', 'Murree']
+                    .map(
+                      (place) =>
+                          DropdownMenuItem(value: place, child: Text(place)),
+                    )
+                    .toList(),
+                onChanged: (place) {
+                  if (place != null) _selectWeatherDestination(place);
+                },
+              ),
+            ],
+          ),
+          FutureBuilder<CurrentWeather>(
+            future: _weatherFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 18),
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (snapshot.hasError || !snapshot.hasData) {
+                return Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Live weather is temporarily unavailable.',
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Retry',
+                      onPressed: () =>
+                          _selectWeatherDestination(selectedWeatherDestination),
+                      icon: const Icon(Icons.refresh_rounded),
+                    ),
+                  ],
+                );
+              }
+              final weather = snapshot.data!;
+              return Row(
+                children: [
+                  const Icon(
+                    Icons.wb_cloudy_outlined,
+                    size: 34,
+                    color: AppColors.forestGreen,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${weather.temperatureCelsius.round()}°C · ${weather.description}',
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Humidity ${weather.humidityPercent.round()}%  ·  Wind ${weather.windKph.round()} km/h',
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Refresh weather',
+                    onPressed: () =>
+                        _selectWeatherDestination(selectedWeatherDestination),
+                    icon: const Icon(Icons.refresh_rounded),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 5),
+          const Text(
+            'Current model data · Open-Meteo',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 10),
+          ),
+        ],
       ),
     );
   }
