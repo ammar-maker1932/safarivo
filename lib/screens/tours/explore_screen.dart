@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 import '../../data/tour_data.dart';
+import '../../services/wishlist_service.dart';
 import '../../services/weather_service.dart';
 import 'tour_details_screen.dart';
 
@@ -38,6 +39,35 @@ class _ExploreScreenState extends State<ExploreScreen> {
       selectedWeatherDestination = destination;
       _weatherFuture = WeatherService.fetchCurrent(destination);
     });
+  }
+
+  Future<void> _toggleSavedTour(Map<String, String> tour) async {
+    try {
+      await WishlistService.instance.toggleWishlist(tour);
+      if (!mounted) return;
+      final isSaved = WishlistService.instance.isSaved(tour);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              isSaved
+                  ? 'Tour saved to your trips.'
+                  : 'Tour removed from saved trips.',
+            ),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error is StateError ? error.message : 'Could not update saved trips. Check your connection and try again.',
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -429,17 +459,30 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ],
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.3),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.favorite_border_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
+                  AnimatedBuilder(
+                    animation: WishlistService.instance,
+                    builder: (context, child) {
+                      final isSaved = WishlistService.instance.isSaved(tour);
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.3),
+                          shape: BoxShape.circle,
+                        ),
+                        child: IconButton(
+                          tooltip: isSaved
+                              ? 'Remove from saved trips'
+                              : 'Save trip',
+                          onPressed: () => _toggleSavedTour(tour),
+                          icon: Icon(
+                            isSaved
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            color: isSaved ? Colors.redAccent : Colors.white,
+                            size: 20,
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
