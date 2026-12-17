@@ -23,23 +23,6 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
   @override
   void initState() {
     super.initState();
-    _startConversation();
-  }
-
-  Future<void> _startConversation() async {
-    setState(() => isLoading = true);
-    try {
-      final result = await PythonAIService.sendMessage('Hello');
-      if (!mounted) return;
-      setState(
-        () => messages
-          ..clear()
-          ..add(_assistantMessage(result)),
-      );
-    } finally {
-      if (mounted) setState(() => isLoading = false);
-      scrollToBottom();
-    }
   }
 
   Map<String, dynamic> _assistantMessage(Map<String, dynamic> result) {
@@ -70,11 +53,16 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
     });
     try {
       await PythonAIService.resetConversation();
-      final result = await PythonAIService.sendMessage('Hello');
-      if (mounted) setState(() => messages.add(_assistantMessage(result)));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not start a new trip. Try again.'),
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => isLoading = false);
-      scrollToBottom();
     }
   }
 
@@ -205,18 +193,17 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
         constraints: BoxConstraints(
           maxWidth: MediaQuery.of(context).size.width * 0.88,
         ),
-        margin: const EdgeInsets.only(bottom: 16),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: isUser ? AppColors.forestGreen : Colors.white,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(18),
-            topRight: const Radius.circular(18),
-            bottomLeft: Radius.circular(isUser ? 18 : 5),
-            bottomRight: Radius.circular(isUser ? 5 : 18),
-          ),
-          border: isUser ? null : Border.all(color: const Color(0xFFE7ECEB)),
-        ),
+        margin: const EdgeInsets.only(bottom: 20),
+        padding: isUser
+            ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12)
+            : EdgeInsets.zero,
+        decoration: isUser
+            ? BoxDecoration(
+                color: AppColors.forestGreen,
+                borderRadius: BorderRadius.circular(20)
+                    .copyWith(bottomRight: const Radius.circular(6)),
+              )
+            : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -278,8 +265,9 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
-                    backgroundColor: const Color(0xFFEAF5F2),
-                    side: BorderSide.none,
+                    backgroundColor: Colors.white,
+                    side: const BorderSide(color: AppColors.cardBorder),
+                    shape: const StadiumBorder(),
                     onPressed: isLoading || value.isEmpty
                         ? null
                         : () => sendMessage(value),
@@ -312,9 +300,9 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(13),
                   decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(13),
-                    border: Border.all(color: const Color(0xFFE2EAE7)),
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.cardBorder),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -422,14 +410,8 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
   Widget buildTypingIndicator() {
     return Align(
       alignment: Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFFE7ECEB)),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 18),
         child: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -605,6 +587,94 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
     );
   }
 
+  Widget _buildWelcome() {
+    const prompts = [
+      'Plan a trip to Hunza',
+      'Suggest a weekend getaway',
+      'Help me plan within my budget',
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: (constraints.maxHeight - 48).clamp(0.0, double.infinity),
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 70,
+                    height: 70,
+                    decoration: const BoxDecoration(
+                      color: AppColors.lightGreenPill,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.explore_rounded,
+                      color: AppColors.emerald,
+                      size: 34,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  const Text(
+                    'Plan your next escape',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  const SizedBox(height: 9),
+                  const Text(
+                    'Tell Safarivo AI where you want to go, or start with an idea.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 14,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 9,
+                    runSpacing: 9,
+                    children: prompts
+                        .map(
+                          (prompt) => ActionChip(
+                            onPressed: isLoading
+                                ? null
+                                : () => sendMessage(prompt),
+                            backgroundColor: Colors.white,
+                            side: const BorderSide(color: AppColors.cardBorder),
+                            shape: const StadiumBorder(),
+                            label: Text(
+                              prompt,
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -613,6 +683,7 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
         backgroundColor: AppColors.background,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
+        centerTitle: true,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
           icon: const Icon(
@@ -621,44 +692,13 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
             color: AppColors.forestGreen,
           ),
         ),
-        title: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: AppColors.forestGreen,
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: const Icon(
-                Icons.auto_awesome,
-                color: AppColors.emerald,
-                size: 21,
-              ),
-            ),
-            const SizedBox(width: 12),
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Safarivo AI',
-                  style: TextStyle(
-                    color: AppColors.forestGreen,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16,
-                  ),
-                ),
-                SizedBox(height: 3),
-                Text(
-                  'Travel Planning Assistant',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ],
+        title: const Text(
+          'AI Chat',
+          style: TextStyle(
+            color: AppColors.forestGreen,
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+          ),
         ),
         actions: [
           IconButton(
@@ -674,102 +714,90 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
       body: Column(
         children: [
           Expanded(
-            child: ListView.builder(
-              controller: scrollController,
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-              itemCount: messages.length + (isLoading ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (isLoading && index == messages.length) {
-                  return buildTypingIndicator();
-                }
-
-                return buildMessage(messages[index]);
-              },
-            ),
+            child: messages.isEmpty && !isLoading
+                ? _buildWelcome()
+                : ListView.builder(
+                    controller: scrollController,
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                    itemCount: messages.length + (isLoading ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (isLoading && index == messages.length) {
+                        return buildTypingIndicator();
+                      }
+                      return buildMessage(messages[index]);
+                    },
+                  ),
           ),
 
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: const Border(top: BorderSide(color: Color(0xFFE8ECEB))),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.forestGreen.withValues(alpha: 0.035),
-                  blurRadius: 12,
-                  offset: const Offset(0, -4),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 54),
+                padding: const EdgeInsets.fromLTRB(16, 4, 5, 4),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: AppColors.cardBorder),
                 ),
-              ],
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 54),
-                  padding: const EdgeInsets.fromLTRB(16, 4, 5, 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(color: const Color(0xFFE1E8E3)),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: messageController,
-                          minLines: 1,
-                          maxLines: 4,
-                          textCapitalization: TextCapitalization.sentences,
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (_) => sendMessage(),
-                          decoration: const InputDecoration(
-                            hintText: 'Ask about your next trip...',
-                            hintStyle: TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 14,
-                            ),
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            isDense: true,
-                            contentPadding: EdgeInsets.symmetric(vertical: 15),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: messageController,
+                        minLines: 1,
+                        maxLines: 4,
+                        textCapitalization: TextCapitalization.sentences,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => sendMessage(),
+                        decoration: const InputDecoration(
+                          hintText: 'Message Safarivo AI',
+                          hintStyle: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 14,
                           ),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(vertical: 15),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Material(
-                        color: isLoading
-                            ? AppColors.textSecondary
-                            : AppColors.forestGreen,
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: isLoading ? null : () => sendMessage(),
-                          child: SizedBox(
-                            width: 44,
-                            height: 44,
-                            child: Center(
-                              child: isLoading
-                                  ? const SizedBox(
-                                      width: 19,
-                                      height: 19,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : const Icon(
-                                      Icons.arrow_upward_rounded,
+                    ),
+                    const SizedBox(width: 8),
+                    Material(
+                      color: isLoading
+                          ? AppColors.textSecondary
+                          : AppColors.forestGreen,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: isLoading ? null : () => sendMessage(),
+                        child: SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: Center(
+                            child: isLoading
+                                ? const SizedBox(
+                                    width: 19,
+                                    height: 19,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
                                       color: Colors.white,
-                                      size: 22,
                                     ),
-                            ),
+                                  )
+                                : const Icon(
+                                    Icons.arrow_upward_rounded,
+                                    color: Colors.white,
+                                    size: 22,
+                                  ),
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
