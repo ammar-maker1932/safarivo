@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../theme/app_theme.dart';
 import '../../services/wishlist_service.dart';
 import '../tours/tour_details_screen.dart';
@@ -27,8 +28,31 @@ class WishlistScreen extends StatelessWidget {
       body: AnimatedBuilder(
         animation: WishlistService.instance,
         builder: (context, child) {
-          final tours = WishlistService.instance.items;
+          final service = WishlistService.instance;
+          final tours = service.items;
 
+          if (service.isLoading && tours.isEmpty) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (service.loadError != null && tours.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(service.loadError!, textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    TextButton.icon(
+                      onPressed: service.load,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Try again'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
           if (tours.isEmpty) {
             return Center(
               child: Padding(
@@ -125,8 +149,22 @@ class WishlistScreen extends StatelessWidget {
                             color: Colors.white,
                             shape: const CircleBorder(),
                             child: IconButton(
-                              onPressed: () {
-                                WishlistService.instance.removeTour(tour);
+                              onPressed: () async {
+                                try {
+                                  await WishlistService.instance.removeTour(
+                                    tour,
+                                  );
+                                } catch (_) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Could not remove this saved trip. Check your connection and try again.',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                }
                               },
                               icon: const Icon(
                                 Icons.favorite_rounded,
@@ -191,7 +229,9 @@ class WishlistScreen extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 16, vertical: 8),
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
                                 ),
                                 onPressed: () {
                                   Navigator.push(
