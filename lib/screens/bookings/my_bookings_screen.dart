@@ -49,7 +49,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
         child: AnimatedBuilder(
           animation: BookingService.instance,
           builder: (context, child) {
-            final allBookings = BookingService.instance.bookings;
+            final service = BookingService.instance;
+            final allBookings = service.bookings;
             final now = DateTime.now();
 
             final filteredBookings = allBookings.where((booking) {
@@ -78,7 +79,28 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       const SizedBox(height: 20),
                       _buildTabs(),
                       const SizedBox(height: 22),
-                      if (filteredBookings.isEmpty)
+                      if (service.isLoading && allBookings.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.all(36),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else if (service.loadError != null && allBookings.isEmpty)
+                        Center(
+                          child: Column(
+                            children: [
+                              Text(
+                                service.loadError!,
+                                textAlign: TextAlign.center,
+                              ),
+                              TextButton.icon(
+                                onPressed: service.loadBookings,
+                                icon: const Icon(Icons.refresh_rounded),
+                                label: const Text('Try again'),
+                              ),
+                            ],
+                          ),
+                        )
+                      else if (filteredBookings.isEmpty)
                         _buildEmptyState()
                       else
                         ListView.separated(
