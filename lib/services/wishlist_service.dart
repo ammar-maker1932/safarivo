@@ -32,8 +32,11 @@ class WishlistService extends ChangeNotifier {
   String _keyFor(Map<String, String> tour) {
     final id = tour['id']?.trim();
     final name = tour['name']?.trim();
-    final value = (id?.isNotEmpty == true ? id : name) ?? 'tour';
-    return Uri.encodeComponent(value);
+    final identity = <String>[
+      if (id?.isNotEmpty == true) id!,
+      if (name?.isNotEmpty == true) name!,
+    ].join('::');
+    return Uri.encodeComponent(identity.isEmpty ? 'tour' : identity);
   }
 
   bool isSaved(Map<String, String> tour) =>
@@ -223,7 +226,8 @@ class WishlistService extends ChangeNotifier {
 
     if (isSaved(tour)) {
       final savedDocumentId = _documentIdsByTourKey[key] ?? key;
-      _items.removeWhere((item) => _keyFor(item) == key);
+      final savedIndex = _items.indexWhere((item) => _keyFor(item) == key);
+      if (savedIndex >= 0) _items.removeAt(savedIndex);
       _documentIdsByTourKey.remove(key);
       _locallyRemovedKeys.add(key);
       notifyListeners();
@@ -262,7 +266,8 @@ class WishlistService extends ChangeNotifier {
     if (user == null) throw StateError('Sign in to manage saved trips.');
     final key = _keyFor(tour);
     final documentId = _documentIdsByTourKey[key] ?? key;
-    _items.removeWhere((item) => _keyFor(item) == key);
+    final savedIndex = _items.indexWhere((item) => _keyFor(item) == key);
+    if (savedIndex >= 0) _items.removeAt(savedIndex);
     _documentIdsByTourKey.remove(key);
     _locallyRemovedKeys.add(key);
     notifyListeners();
