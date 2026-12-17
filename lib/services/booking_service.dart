@@ -1,17 +1,28 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 
 import '../data/tour_data.dart';
 
 class BookingService extends ChangeNotifier {
-  BookingService._();
+  BookingService._() {
+    FirebaseAuth.instance.authStateChanges().listen(_loadForUser);
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) _loadForUser(user);
+  }
 
   static final BookingService instance = BookingService._();
 
   final List<Map<String, dynamic>> _bookings = [];
+  int _loadGeneration = 0;
+  bool _isLoading = false;
+  String? _loadError;
 
   List<Map<String, dynamic>> get bookings => List.unmodifiable(_bookings);
+  bool get isLoading => _isLoading;
+  String? get loadError => _loadError;
 
   Future<void> addBooking({
     required Map<String, String> tour,
@@ -22,7 +33,10 @@ class BookingService extends ChangeNotifier {
     required String customerPhone,
     required int totalPrice,
   }) async {
-    final booking = {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) throw StateError('Sign in before creating a booking.');
+
+    final booking = <String, dynamic>{
       'id': DateTime.now().microsecondsSinceEpoch.toString(),
       'tour': Map<String, String>.from(tour),
       'tourName': tour['name'] ?? 'Trip',
@@ -39,31 +53,36 @@ class BookingService extends ChangeNotifier {
       'bookingDate': DateTime.now(),
       'status': 'Confirmed',
     };
-    _bookings.insert(0, booking);
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('bookings')
-            .doc(booking['id'] as String)
-            .set({
-              ...booking,
-              'travelDate': Timestamp.fromDate(travelDate),
-              'bookingDate': FieldValue.serverTimestamp(),
-            });
-      } catch (_) {
-        // Keep the booking visible in this session when offline.
-      }
-    }
 
-    notifyListeners();
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .collection('bookings')
+        .doc(booking['id'] as String)
+        .set({
+          ...booking,
+          'travelDate': Timestamp.fromDate(travelDate),
+          'bookingDate': FieldValue.serverTimestamp(),
+        });
+
+    if (FirebaseAuth.instance.currentUser?.uid == user.uid) {
+      _bookings.insert(0, booking);
+      notifyListeners();
+    }
   }
 
-  Future<void> loadBookings() async {
-    final user = FirebaseAuth.instance.currentUser;
+  Future<void> loadBookings() =>
+      _loadForUser(FirebaseAuth.instance.currentUser);
+
+  Future<void> _loadForUser(User? user) async {
+    final generation = ++_loadGeneration;
+    _bookings.clear();
+    _loadError = null;
+    _isLoading = user != null;
+    notifyListeners();
+
     if (user == null) return;
+
     try {
       final snapshot = await FirebaseFirestore.instance
           .collection('users')
@@ -71,6 +90,11 @@ class BookingService extends ChangeNotifier {
           .collection('bookings')
           .orderBy('travelDate')
           .get();
+      if (generation != _loadGeneration ||
+          FirebaseAuth.instance.currentUser?.uid != user.uid) {
+        return;
+      }
+
       final loaded = <Map<String, dynamic>>[];
       for (final doc in snapshot.docs) {
         final data = doc.data();
@@ -99,16 +123,28 @@ class BookingService extends ChangeNotifier {
               'totalPrice': migratedTotal,
               'currency': 'PKR',
             }, SetOptions(merge: true));
-          } catch (_) {}
+          } catch (_) {
+            // The saved booking still loads if its legacy-price migration fails.
+          }
         }
         loaded.add(data);
       }
-      _bookings
-        ..clear()
-        ..addAll(loaded.reversed);
-      notifyListeners();
+
+      if (generation == _loadGeneration) {
+        _bookings
+          ..clear()
+          ..addAll(loaded.reversed);
+      }
     } catch (_) {
-      // Local bookings remain available if the network is unavailable.
+      if (generation == _loadGeneration) {
+        _loadError =
+            'Trips could not be loaded. Check your connection and try again.';
+      }
+    } finally {
+      if (generation == _loadGeneration) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 }
