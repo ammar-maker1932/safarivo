@@ -22,6 +22,7 @@ class _BookingScreenState extends State<BookingScreen> {
 
   DateTime? selectedDate;
   int travellers = 1;
+  bool isSubmitting = false;
 
   int get pricePerPerson {
     return int.parse(widget.tour['price']!.replaceAll(RegExp(r'[^0-9]'), ''));
@@ -67,7 +68,7 @@ class _BookingScreenState extends State<BookingScreen> {
     }
   }
 
-  void _continueBooking() {
+  Future<void> _continueBooking() async {
     if (selectedDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please select your travel date.')),
@@ -79,30 +80,45 @@ class _BookingScreenState extends State<BookingScreen> {
       return;
     }
 
-    BookingService.instance.addBooking(
-      tour: widget.tour,
-      travelDate: selectedDate!,
-      travellers: travellers,
-      customerName: _nameController.text.trim(),
-      customerEmail: _emailController.text.trim(),
-      customerPhone: _phoneController.text.trim(),
-      totalPrice: totalPrice,
-    );
-
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => BookingConfirmationScreen(
-          tour: widget.tour,
-          travelDate: selectedDate!,
-          travellers: travellers,
-          customerName: _nameController.text.trim(),
-          customerEmail: _emailController.text.trim(),
-          customerPhone: _phoneController.text.trim(),
-          totalPrice: totalPrice,
+    setState(() => isSubmitting = true);
+    try {
+      await BookingService.instance.addBooking(
+        tour: widget.tour,
+        travelDate: selectedDate!,
+        travellers: travellers,
+        customerName: _nameController.text.trim(),
+        customerEmail: _emailController.text.trim(),
+        customerPhone: _phoneController.text.trim(),
+        totalPrice: totalPrice,
+      );
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => BookingConfirmationScreen(
+            tour: widget.tour,
+            travelDate: selectedDate!,
+            travellers: travellers,
+            customerName: _nameController.text.trim(),
+            customerEmail: _emailController.text.trim(),
+            customerPhone: _phoneController.text.trim(),
+            totalPrice: totalPrice,
+          ),
         ),
-      ),
-    );
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Booking could not be saved. Please check your connection and try again.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => isSubmitting = false);
+    }
   }
 
   @override
@@ -204,7 +220,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     width: double.infinity,
                     height: 54,
                     child: FilledButton(
-                      onPressed: _continueBooking,
+                      onPressed: isSubmitting ? null : _continueBooking,
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.forestGreen,
                         foregroundColor: Colors.white,
