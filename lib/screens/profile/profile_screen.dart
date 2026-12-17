@@ -58,6 +58,109 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _showNotificationSettings() async {
+    Map<String, bool> preferences;
+    try {
+      preferences = await AuthService().loadPreferences();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not load your settings. Please try again.'),
+          ),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+
+    var tripAlerts = preferences['tripAlerts'] ?? true;
+    var offerUpdates = preferences['offerUpdates'] ?? false;
+    var isSaving = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Notifications'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'These choices are saved to your account. Push notification delivery is not enabled yet.',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              ),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Trip updates'),
+                subtitle: const Text('Booking and travel reminders'),
+                value: tripAlerts,
+                onChanged: isSaving
+                    ? null
+                    : (value) => setDialogState(() => tripAlerts = value),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Offers and news'),
+                subtitle: const Text('Occasional Safarivo updates'),
+                value: offerUpdates,
+                onChanged: isSaving
+                    ? null
+                    : (value) => setDialogState(() => offerUpdates = value),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSaving ? null : () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      setDialogState(() => isSaving = true);
+                      try {
+                        await AuthService().savePreferences(
+                          tripAlerts: tripAlerts,
+                          offerUpdates: offerUpdates,
+                        );
+                        if (dialogContext.mounted) Navigator.pop(dialogContext);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Settings saved to your account.'),
+                            ),
+                          );
+                        }
+                      } catch (_) {
+                        setDialogState(() => isSaving = false);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Settings could not be saved. Check your connection and try again.',
+                              ),
+                            ),
+                          );
+                        }
+                      }
+                    },
+              child: isSaving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _showEditProfile() {
     final nameController = TextEditingController(text: userName);
     final emailController = TextEditingController(text: userEmail);
@@ -301,7 +404,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   icon: Icons.notifications_none_rounded,
                   title: 'Notifications',
                   subtitle: 'Manage trip alerts and offer updates',
-                  onTap: () {},
+                  onTap: _showNotificationSettings,
                 ),
                 _buildOptionTile(
                   icon: Icons.security_rounded,
