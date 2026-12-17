@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../booking/booking_screen.dart';
 import '../../theme/app_theme.dart';
 import '../../services/python_ai_service.dart';
 
@@ -145,6 +146,41 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
     );
   }
 
+  Map<String, String> _bookingTour(Map package) {
+    final destination = package['destination']?.toString() ?? 'Tour Package';
+    final days = int.tryParse(package['days']?.toString() ?? '') ?? 1;
+    final price =
+        int.tryParse(package['price_per_person']?.toString() ?? '') ?? 0;
+    return {
+      'id':
+          'ai-${destination.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')}-${days}d',
+      'name': '$destination Getaway',
+      'location': destination,
+      'country': 'Pakistan',
+      'duration': '$days Days',
+      'durationDays': '$days',
+      'durationNights': '${days > 0 ? days - 1 : 0}',
+      'price': 'PKR ${_formatPkr(price)}',
+      'pricePerPerson': '$price',
+      'rating': '5.0',
+      'reviewsCount': '0',
+      'category': 'AI Recommendation',
+      'tagline': 'Personalized Safarivo AI package',
+      'isRecommended': 'true',
+      'interests': (package['matched_interests'] as List? ?? []).join(', '),
+      'image': '',
+    };
+  }
+
+  void _bookRecommendation(Map package) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BookingScreen(tour: _bookingTour(package)),
+      ),
+    );
+  }
+
   Widget buildMessage(Map<String, dynamic> message) {
     final bool isUser = message['isUser'] == true;
 
@@ -267,7 +303,7 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
 
               const SizedBox(height: 10),
 
-              ...recommendations.map<Widget>((package) {
+              ...recommendations.whereType<Map>().map<Widget>((package) {
                 final interests = (package['matched_interests'] as List? ?? [])
                     .join(', ');
 
@@ -343,6 +379,23 @@ class _AIConversationScreenState extends State<AIConversationScreen> {
                           ),
                         ),
                       ],
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: () => _bookRecommendation(package),
+                          icon: const Icon(Icons.event_available_outlined),
+                          label: const Text('Select & book this package'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.forestGreen,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 );
