@@ -26,6 +26,17 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Safarivo connects to the AI trip planner running on your computer over your local Wi-Fi network.</string>
+	<key>GIDClientID</key>
+	<string>811249632550-51n40fpuufqsef1d1h0pk5d00uma0cah.apps.googleusercontent.com</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.811249632550-51n40fpuufqsef1d1h0pk5d00uma0cah</string>
+			</array>
+		</dict>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
