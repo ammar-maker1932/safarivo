@@ -7,21 +7,50 @@ class AuthService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
   Future<void> _saveProfile(User user, {String? name}) async {
-    try {
-      await _db.collection('users').doc(user.uid).set({
-        'uid': user.uid,
-        'email': user.email,
-        'displayName': name ?? user.displayName,
-        'photoUrl': user.photoURL,
-        'updatedAt': FieldValue.serverTimestamp(),
-        'createdAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-    } catch (_) {
-      // Authentication remains usable if Firestore is temporarily offline.
-    }
+    final reference = _db.collection('users').doc(user.uid);
+    final existing = await reference.get();
+    await reference.set({
+      'uid': user.uid,
+      'email': user.email,
+      'displayName': name ?? user.displayName,
+      'photoUrl': user.photoURL,
+      'updatedAt': FieldValue.serverTimestamp(),
+      'createdAt':
+          existing.data()?['createdAt'] ?? FieldValue.serverTimestamp(),
+      'preferences':
+          existing.data()?['preferences'] ??
+          {'tripAlerts': true, 'offerUpdates': false},
+    }, SetOptions(merge: true));
   }
 
-  // Signup
+  Future<Map<String, bool>> loadPreferences() async {
+    final user = _auth.currentUser;
+    if (user == null) throw StateError('Sign in to load account settings.');
+    final snapshot = await _db.collection('users').doc(user.uid).get();
+    final raw = snapshot.data()?['preferences'];
+    final values = raw is Map ? raw : const <String, dynamic>{};
+    return {
+      'tripAlerts': values['tripAlerts'] is bool
+          ? values['tripAlerts'] as bool
+          : true,
+      'offerUpdates': values['offerUpdates'] is bool
+          ? values['offerUpdates'] as bool
+          : false,
+    };
+  }
+
+  Future<void> savePreferences({
+    required bool tripAlerts,
+    required bool offerUpdates,
+  }) async {
+    final user = _auth.currentUser;
+    if (user == null) throw StateError('Sign in to save account settings.');
+    await _db.collection('users').doc(user.uid).set({
+      'preferences': {'tripAlerts': tripAlerts, 'offerUpdates': offerUpdates},
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
   Future<UserCredential> signUp({
     required String name,
     required String email,
@@ -31,9 +60,10 @@ class AuthService {
       email: email.trim(),
       password: password,
     );
-    await credential.user?.updateDisplayName(name);
-    if (credential.user != null)
-      await _saveProfile(credential.user!, name: name);
+    await credential.user?.updateDisplayName(name.trim());
+    await credential.user?.reload();
+    final user = _auth.currentUser ?? credential.user;
+    if (user != null) await _saveProfile(user, name: name.trim());
     return credential;
   }
 
@@ -49,18 +79,18 @@ class AuthService {
     return result;
   }
 
-  // Login
   Future<UserCredential> signIn({
     required String email,
     required String password,
   }) async {
-    return await _auth.signInWithEmailAndPassword(
+    final result = await _auth.signInWithEmailAndPassword(
       email: email.trim(),
       password: password,
     );
+    if (result.user != null) await _saveProfile(result.user!);
+    return result;
   }
 
-  // Logout
   Future<void> signOut() async {
     try {
       await GoogleSignIn.instance.initialize();
@@ -72,15 +102,16 @@ class AuthService {
   Future<void> updateProfile({required String name}) async {
     final user = _auth.currentUser;
     if (user == null) return;
-    await user.updateDisplayName(name.trim());
-    await _saveProfile(user, name: name.trim());
+    final trimmedName = name.trim();
+    await user.updateDisplayName(trimmedName);
+    await user.reload();
+    final refreshedUser = _auth.currentUser ?? user;
+    await _saveProfile(refreshedUser, name: trimmedName);
   }
 
-  // Reset Password
   Future<void> resetPassword(String email) async {
     await _auth.sendPasswordResetEmail(email: email.trim());
   }
 
-  // Current User
   User? get currentUser => _auth.currentUser;
 }
