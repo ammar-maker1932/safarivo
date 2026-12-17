@@ -4,11 +4,37 @@ import '../../theme/app_theme.dart';
 import '../../services/wishlist_service.dart';
 import '../tours/tour_details_screen.dart';
 
-class WishlistScreen extends StatelessWidget {
+class WishlistScreen extends StatefulWidget {
   const WishlistScreen({super.key});
 
   @override
+  State<WishlistScreen> createState() => _WishlistScreenState();
+}
+
+class _WishlistScreenState extends State<WishlistScreen> {
+  late final WishlistService _service;
+
+  @override
+  void initState() {
+    super.initState();
+    _service = WishlistService.instance;
+    _service.addListener(_onWishlistChanged);
+  }
+
+  void _onWishlistChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _service.removeListener(_onWishlistChanged);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final service = _service;
+    final tours = service.items;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -25,12 +51,8 @@ class WishlistScreen extends StatelessWidget {
         ),
         centerTitle: false,
       ),
-      body: AnimatedBuilder(
-        animation: WishlistService.instance,
-        builder: (context, child) {
-          final service = WishlistService.instance;
-          final tours = service.items;
-
+      body: Builder(
+        builder: (context) {
           if (tours.isEmpty) {
             return _buildEmptyState(service);
           }
