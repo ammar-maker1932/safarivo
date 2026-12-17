@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 import '../../data/tour_data.dart';
-import '../../services/wishlist_service.dart';
 import '../tours/explore_screen.dart';
 import '../tours/tour_details_screen.dart';
 import '../wishlist/wishlist_screen.dart';
@@ -124,9 +123,6 @@ class _HomeScreenState extends State<HomeScreen> {
         setState(() {
           selectedIndex = index;
         });
-        if (index == 3) {
-          WishlistService.instance.load();
-        }
       },
       borderRadius: BorderRadius.circular(20),
       child: AnimatedContainer(
