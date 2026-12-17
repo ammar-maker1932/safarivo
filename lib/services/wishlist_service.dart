@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class WishlistService extends ChangeNotifier {
   WishlistService._() {
@@ -15,6 +17,7 @@ class WishlistService extends ChangeNotifier {
 
   final List<Map<String, String>> _items = [];
   final Map<String, String> _documentIdsByTourKey = {};
+  final Set<String> _locallyRemovedKeys = {};
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>?
   _wishlistSubscription;
   String? _userId;
@@ -45,6 +48,7 @@ class WishlistService extends ChangeNotifier {
     if (!keepCurrentItems) {
       _items.clear();
       _documentIdsByTourKey.clear();
+      _locallyRemovedKeys.clear();
     }
     _loadError = null;
     _isLoading = user != null;
@@ -53,27 +57,71 @@ class WishlistService extends ChangeNotifier {
     await _wishlistSubscription?.cancel();
     if (generation != _loadGeneration) return;
 
-    if (user == null) return;
+    if (user == null) {
+      _isLoading = false;
+      notifyListeners();
+      return;
+    }
 
     try {
+      final preferences = await SharedPreferences.getInstance();
+      if (generation != _loadGeneration ||
+          FirebaseAuth.instance.currentUser?.uid != user.uid) {
+        return;
+      }
+      _locallyRemovedKeys
+        ..clear()
+        ..addAll(
+          preferences.getStringList(_localDeletedKey(user.uid)) ?? const [],
+        );
+      final cachedTours = preferences.getString(_localToursKey(user.uid));
+      if (cachedTours != null) {
+        final decoded = jsonDecode(cachedTours);
+        if (decoded is List) {
+          for (final item in decoded) {
+            if (item is! Map) continue;
+            final tour = item.map<String, String>(
+              (key, value) => MapEntry('$key', '$value'),
+            );
+            final key = _keyFor(tour);
+            if (!_locallyRemovedKeys.contains(key) &&
+                !_items.any((saved) => _keyFor(saved) == key)) {
+              _items.add(tour);
+            }
+          }
+        }
+      }
+      _isLoading = _items.isEmpty;
+      debugPrint('[Wishlist] Local entries loaded: ${_items.length}');
+      notifyListeners();
+
       final collection = FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
           .collection('wishlist');
+      try {
+        final cacheSnapshot = await collection.get(
+          const GetOptions(source: Source.cache),
+        );
+        if (generation == _loadGeneration) _mergeItems(cacheSnapshot.docs);
+      } catch (_) {
+        // Firestore may not have a local cache for this account yet.
+      }
       _wishlistSubscription = collection.snapshots().listen(
         (snapshot) {
           if (generation != _loadGeneration ||
               FirebaseAuth.instance.currentUser?.uid != user.uid) {
             return;
           }
-          _replaceItems(snapshot.docs);
+          _mergeItems(snapshot.docs);
           _isLoading = false;
           _loadError = null;
           notifyListeners();
+          unawaited(_persistLocal(user.uid));
         },
         onError: (Object error) {
           if (generation != _loadGeneration) return;
-          _loadError = _wishlistError(error);
+          if (_items.isEmpty) _loadError = _wishlistError(error);
           _isLoading = false;
           notifyListeners();
         },
@@ -85,7 +133,9 @@ class WishlistService extends ChangeNotifier {
           FirebaseAuth.instance.currentUser?.uid != user.uid) {
         return;
       }
-      _replaceItems(snapshot.docs);
+      _mergeItems(snapshot.docs);
+      _loadError = null;
+      unawaited(_persistLocal(user.uid));
     } catch (error) {
       if (generation == _loadGeneration) {
         _loadError = _wishlistError(error);
@@ -111,9 +161,21 @@ class WishlistService extends ChangeNotifier {
     return 'Saved trips could not be loaded. Please try again.';
   }
 
-  void _replaceItems(List<QueryDocumentSnapshot<Map<String, dynamic>>> docs) {
-    _items.clear();
-    _documentIdsByTourKey.clear();
+  String _localToursKey(String uid) => 'safarivo_wishlist_$uid';
+
+  String _localDeletedKey(String uid) => 'safarivo_wishlist_deleted_$uid';
+
+  Future<void> _persistLocal(String uid) async {
+    final savedItems = _items
+        .map((item) => Map<String, String>.from(item))
+        .toList();
+    final deletedKeys = _locallyRemovedKeys.toList();
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_localToursKey(uid), jsonEncode(savedItems));
+    await preferences.setStringList(_localDeletedKey(uid), deletedKeys);
+  }
+
+  void _mergeItems(List<QueryDocumentSnapshot<Map<String, dynamic>>> docs) {
     for (final doc in docs) {
       final data = doc.data();
       final rawTour = data['tour'] ?? data['tourData'] ?? data['package'];
@@ -132,8 +194,13 @@ class WishlistService extends ChangeNotifier {
       if (tour.isEmpty) continue;
       tour.putIfAbsent('id', () => doc.id);
       final key = _keyFor(tour);
-      if (_items.any((item) => _keyFor(item) == key)) continue;
-      _items.add(tour);
+      if (_locallyRemovedKeys.contains(key)) continue;
+      final existingIndex = _items.indexWhere((item) => _keyFor(item) == key);
+      if (existingIndex >= 0) {
+        _items[existingIndex] = {...tour, ..._items[existingIndex]};
+      } else {
+        _items.add(tour);
+      }
       _documentIdsByTourKey[key] = doc.id;
     }
   }
@@ -144,9 +211,6 @@ class WishlistService extends ChangeNotifier {
       throw StateError('Sign in to save trips to your account.');
     }
     if (_userId != user.uid) {
-      _userId = user.uid;
-      _items.clear();
-      _documentIdsByTourKey.clear();
       unawaited(_loadForUser(user));
     }
 
@@ -159,41 +223,38 @@ class WishlistService extends ChangeNotifier {
 
     if (isSaved(tour)) {
       final savedDocumentId = _documentIdsByTourKey[key] ?? key;
-      final savedTour = _items.firstWhere((item) => _keyFor(item) == key);
       _items.removeWhere((item) => _keyFor(item) == key);
       _documentIdsByTourKey.remove(key);
+      _locallyRemovedKeys.add(key);
       notifyListeners();
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('wishlist')
-            .doc(savedDocumentId)
-            .delete();
-      } catch (_) {
-        _items.add(savedTour);
-        _documentIdsByTourKey[key] = savedDocumentId;
-        notifyListeners();
-        rethrow;
-      }
+      await _persistLocal(user.uid);
+      final delete = FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .collection('wishlist')
+          .doc(savedDocumentId)
+          .delete();
+      unawaited(
+        delete
+            .then((_) async {
+              _locallyRemovedKeys.remove(key);
+              await _persistLocal(user.uid);
+            })
+            .catchError((Object _) {}),
+      );
     } else {
       final savedTour = Map<String, String>.from(tour);
       _items.add(savedTour);
       _documentIdsByTourKey[key] = key;
+      _locallyRemovedKeys.remove(key);
       notifyListeners();
-      try {
-        await reference.set({
-          'tour': savedTour,
-          'savedAt': FieldValue.serverTimestamp(),
-        });
-      } catch (_) {
-        _items.removeWhere((item) => _keyFor(item) == key);
-        _documentIdsByTourKey.remove(key);
-        notifyListeners();
-        rethrow;
-      }
+      await _persistLocal(user.uid);
+      unawaited(
+        reference
+            .set({'tour': savedTour, 'savedAt': FieldValue.serverTimestamp()})
+            .catchError((Object _) {}),
+      );
     }
-    notifyListeners();
   }
 
   Future<void> removeTour(Map<String, String> tour) async {
@@ -201,26 +262,25 @@ class WishlistService extends ChangeNotifier {
     if (user == null) throw StateError('Sign in to manage saved trips.');
     final key = _keyFor(tour);
     final documentId = _documentIdsByTourKey[key] ?? key;
-    final removedTour = _items.firstWhere(
-      (item) => _keyFor(item) == key,
-      orElse: () => tour,
-    );
     _items.removeWhere((item) => _keyFor(item) == key);
     _documentIdsByTourKey.remove(key);
+    _locallyRemovedKeys.add(key);
     notifyListeners();
-    try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('wishlist')
-          .doc(documentId)
-          .delete();
-    } catch (_) {
-      _items.add(removedTour);
-      _documentIdsByTourKey[key] = documentId;
-      notifyListeners();
-      rethrow;
-    }
+    await _persistLocal(user.uid);
+    final delete = FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .collection('wishlist')
+        .doc(documentId)
+        .delete();
+    unawaited(
+      delete
+          .then((_) async {
+            _locallyRemovedKeys.remove(key);
+            await _persistLocal(user.uid);
+          })
+          .catchError((Object _) {}),
+    );
   }
 
   @override
