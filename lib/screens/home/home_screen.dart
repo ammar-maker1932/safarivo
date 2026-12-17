@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../theme/app_theme.dart';
 import '../../data/tour_data.dart';
+import '../../services/wishlist_service.dart';
 import '../tours/explore_screen.dart';
 import '../tours/tour_details_screen.dart';
 import '../wishlist/wishlist_screen.dart';
@@ -72,11 +74,36 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildNavItem(0, Icons.home_outlined, Icons.home_rounded, 'Home'),
-                _buildNavItem(1, Icons.explore_outlined, Icons.explore_rounded, 'Explore'),
-                _buildNavItem(2, Icons.work_outline_rounded, Icons.work_rounded, 'Trips'),
-                _buildNavItem(3, Icons.favorite_outline_rounded, Icons.favorite_rounded, 'Saved'),
-                _buildNavItem(4, Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+                _buildNavItem(
+                  0,
+                  Icons.home_outlined,
+                  Icons.home_rounded,
+                  'Home',
+                ),
+                _buildNavItem(
+                  1,
+                  Icons.explore_outlined,
+                  Icons.explore_rounded,
+                  'Explore',
+                ),
+                _buildNavItem(
+                  2,
+                  Icons.work_outline_rounded,
+                  Icons.work_rounded,
+                  'Trips',
+                ),
+                _buildNavItem(
+                  3,
+                  Icons.favorite_outline_rounded,
+                  Icons.favorite_rounded,
+                  'Saved',
+                ),
+                _buildNavItem(
+                  4,
+                  Icons.person_outline_rounded,
+                  Icons.person_rounded,
+                  'Profile',
+                ),
               ],
             ),
           ),
@@ -85,13 +112,21 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildNavItem(int index, IconData unselectedIcon, IconData selectedIcon, String label) {
+  Widget _buildNavItem(
+    int index,
+    IconData unselectedIcon,
+    IconData selectedIcon,
+    String label,
+  ) {
     final isSelected = selectedIndex == index;
     return InkWell(
       onTap: () {
         setState(() {
           selectedIndex = index;
         });
+        if (index == 3) {
+          WishlistService.instance.load();
+        }
       },
       borderRadius: BorderRadius.circular(20),
       child: AnimatedContainer(
@@ -128,10 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildHomeView() {
     return SingleChildScrollView(
       child: Column(
-        children: [
-          _buildDarkHeroHeader(),
-          _buildOffWhiteBodyContent(),
-        ],
+        children: [_buildDarkHeroHeader(), _buildOffWhiteBodyContent()],
       ),
     );
   }
@@ -273,9 +305,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(28),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: const EdgeInsets.symmetric(vertical: 24),
       child: Column(
@@ -485,12 +515,14 @@ class _HomeScreenState extends State<HomeScreen> {
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) =>
                                 Container(
-                              width: 76,
-                              height: 76,
-                              color: AppColors.lightGreenPill,
-                              child: const Icon(Icons.landscape,
-                                  color: AppColors.forestGreen),
-                            ),
+                                  width: 76,
+                                  height: 76,
+                                  color: AppColors.lightGreenPill,
+                                  child: const Icon(
+                                    Icons.landscape,
+                                    color: AppColors.forestGreen,
+                                  ),
+                                ),
                           ),
                         ),
                         const SizedBox(width: 14),
