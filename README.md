@@ -6,6 +6,14 @@ A travel booking platform where users can discover destinations, compare tour pa
 
 This is the Safarivo Flutter travel app.
 
+## Account data
+
+Firebase Auth identifies each account. Firestore stores the profile and notification preferences at `users/{uid}`, with saved tours and bookings in that account's `wishlist` and `bookings` subcollections. The rules in `firestore.rules` restrict those records to their owner.
+
+## Live destination data
+
+The Explore screen loads current model-based weather for Hunza, Skardu, Naran, Swat, and Murree from [Open-Meteo](https://open-meteo.com/en/docs), with attribution shown in the app. Its free endpoint is for non-commercial use; commercial use requires a paid plan. Tour packages and prices in `lib/data/tour_data.dart` are still sample data because no tour operator inventory/API is connected.
+
 ## Run the trained Safarivo AI
 
 The AI assistant connects to the Flask service in `~/Documents/Safarivo-AI`.
@@ -19,7 +27,7 @@ python app.py
 
 Then run this Flutter app. The Flask service listens on port `5001`. The app's
 current default AI URL is
-`http://172.28.34.68:5001`, the Mac's current Wi-Fi address. Both the phone and
+`http://10.19.14.68:5001`, the Mac's current Wi-Fi address. Both the phone and
 Mac must stay on the same Wi-Fi network.
 
 If your computer's Wi-Fi IP changes, pass the new address when running Flutter:
