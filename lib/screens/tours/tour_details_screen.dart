@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../theme/app_theme.dart';
 import '../booking/booking_screen.dart';
 import '../../services/wishlist_service.dart';
@@ -6,10 +7,7 @@ import '../../services/wishlist_service.dart';
 class TourDetailsScreen extends StatefulWidget {
   final Map<String, String> tour;
 
-  const TourDetailsScreen({
-    super.key,
-    required this.tour,
-  });
+  const TourDetailsScreen({super.key, required this.tour});
 
   @override
   State<TourDetailsScreen> createState() => _TourDetailsScreenState();
@@ -17,7 +15,6 @@ class TourDetailsScreen extends StatefulWidget {
 
 class _TourDetailsScreenState extends State<TourDetailsScreen> {
   int activeTabIndex = 0;
-  bool isSaved = false;
 
   Map<String, String> get tour => widget.tour;
 
@@ -30,9 +27,7 @@ class _TourDetailsScreenState extends State<TourDetailsScreen> {
           CustomScrollView(
             slivers: [
               // Hero Image Header
-              SliverToBoxAdapter(
-                child: _buildHeroImageHeader(context),
-              ),
+              SliverToBoxAdapter(child: _buildHeroImageHeader(context)),
 
               // Floating Detail Content Sheet
               SliverToBoxAdapter(
@@ -45,7 +40,10 @@ class _TourDetailsScreenState extends State<TourDetailsScreen> {
                         top: Radius.circular(28),
                       ),
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 22,
+                      vertical: 24,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -62,7 +60,9 @@ class _TourDetailsScreenState extends State<TourDetailsScreen> {
                         if (activeTabIndex == 2) _buildInclusionsTab(),
                         if (activeTabIndex == 3) _buildReviewsTab(),
 
-                        const SizedBox(height: 90), // Bottom padding for sticky bar
+                        const SizedBox(
+                          height: 90,
+                        ), // Bottom padding for sticky bar
                       ],
                     ),
                   ),
@@ -103,10 +103,7 @@ class _TourDetailsScreenState extends State<TourDetailsScreen> {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.center,
-                colors: [
-                  Color(0x88000000),
-                  Colors.transparent,
-                ],
+                colors: [Color(0x88000000), Colors.transparent],
               ),
             ),
           ),
@@ -147,19 +144,38 @@ class _TourDetailsScreenState extends State<TourDetailsScreen> {
                           color: Colors.black.withValues(alpha: 0.35),
                           shape: BoxShape.circle,
                         ),
-                        child: IconButton(
-                          icon: Icon(
-                            isSaved
-                                ? Icons.favorite_rounded
-                                : Icons.favorite_border_rounded,
-                            color: isSaved ? Colors.redAccent : Colors.white,
-                            size: 20,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              isSaved = !isSaved;
-                            });
-                            WishlistService.instance.toggleWishlist(tour);
+                        child: AnimatedBuilder(
+                          animation: WishlistService.instance,
+                          builder: (context, child) {
+                            final saved = WishlistService.instance.isSaved(
+                              tour,
+                            );
+                            return IconButton(
+                              icon: Icon(
+                                saved
+                                    ? Icons.favorite_rounded
+                                    : Icons.favorite_border_rounded,
+                                color: saved ? Colors.redAccent : Colors.white,
+                                size: 20,
+                              ),
+                              onPressed: () async {
+                                try {
+                                  await WishlistService.instance.toggleWishlist(
+                                    tour,
+                                  );
+                                } catch (_) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Could not update saved trips. Check your connection and try again.',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                            );
                           },
                         ),
                       ),
@@ -284,7 +300,9 @@ class _TourDetailsScreenState extends State<TourDetailsScreen> {
               decoration: BoxDecoration(
                 border: Border(
                   bottom: BorderSide(
-                    color: isSelected ? AppColors.forestGreen : Colors.transparent,
+                    color: isSelected
+                        ? AppColors.forestGreen
+                        : Colors.transparent,
                     width: 2.5,
                   ),
                 ),
@@ -294,7 +312,9 @@ class _TourDetailsScreenState extends State<TourDetailsScreen> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected ? AppColors.forestGreen : AppColors.textSecondary,
+                  color: isSelected
+                      ? AppColors.forestGreen
+                      : AppColors.textSecondary,
                 ),
               ),
             ),
@@ -312,9 +332,17 @@ class _TourDetailsScreenState extends State<TourDetailsScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _buildFeatureTile(Icons.apartment_rounded, 'Resort stay', '${tour['durationNights'] ?? '4'} nights'),
+            _buildFeatureTile(
+              Icons.apartment_rounded,
+              'Resort stay',
+              '${tour['durationNights'] ?? '4'} nights',
+            ),
             _buildFeatureTile(Icons.flatware_rounded, 'Breakfast', 'Daily'),
-            _buildFeatureTile(Icons.directions_bus_rounded, 'Transfers', 'Included'),
+            _buildFeatureTile(
+              Icons.directions_bus_rounded,
+              'Transfers',
+              'Included',
+            ),
             _buildFeatureTile(Icons.person_pin_rounded, 'Guide', 'Expert'),
           ],
         ),
