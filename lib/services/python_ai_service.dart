@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,7 +7,7 @@ class PythonAIService {
   // Override with SAFARIVO_AI_URL if the Mac's LAN IP changes.
   static const String baseUrl = String.fromEnvironment(
     'SAFARIVO_AI_URL',
-    defaultValue: 'http://172.28.34.68:5001',
+    defaultValue: 'http://10.19.14.68:5001',
   );
   static String get _apiRoot => baseUrl.replaceFirst(RegExp(r'/$'), '');
 
@@ -14,10 +15,12 @@ class PythonAIService {
       'safarivo_${DateTime.now().millisecondsSinceEpoch}';
 
   static Future<Map<String, dynamic>> sendMessage(String message) async {
-    final client = HttpClient();
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
 
     try {
-      final request = await client.postUrl(Uri.parse('$_apiRoot/chat'));
+      final request = await client
+          .postUrl(Uri.parse('$_apiRoot/chat'))
+          .timeout(const Duration(seconds: 20));
 
       request.headers.contentType = ContentType.json;
 
@@ -27,7 +30,10 @@ class PythonAIService {
         const Duration(seconds: 20),
       );
 
-      final responseBody = await response.transform(utf8.decoder).join();
+      final responseBody = await response
+          .transform(utf8.decoder)
+          .join()
+          .timeout(const Duration(seconds: 20));
 
       if (response.statusCode != 200) {
         return _unavailableReply(
@@ -42,9 +48,17 @@ class PythonAIService {
         );
       }
       return decoded;
+    } on TimeoutException {
+      return _unavailableReply(
+        'Safarivo AI at $_apiRoot did not reply in time. Check the server and Wi-Fi connection, then try again.',
+      );
+    } on SocketException {
+      return _unavailableReply(
+        'I can’t reach Safarivo AI at $_apiRoot. Check that this phone and your computer are on the same Wi-Fi network.',
+      );
     } catch (_) {
       return _unavailableReply(
-        'I can’t reach the Safarivo AI planner at $_apiRoot. Check that the server is running and that this phone and your computer are on the same Wi-Fi network.',
+        'Safarivo AI returned an unreadable response. Check the server and try again.',
       );
     } finally {
       client.close();
@@ -76,7 +90,7 @@ class PythonAIService {
         const Duration(seconds: 20),
       );
 
-      await response.drain();
+      await response.drain().timeout(const Duration(seconds: 20));
 
       if (response.statusCode != 200) {
         throw Exception('Could not reset conversation');
