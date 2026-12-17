@@ -31,71 +31,8 @@ class WishlistScreen extends StatelessWidget {
           final service = WishlistService.instance;
           final tours = service.items;
 
-          if (service.isLoading && tours.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (service.loadError != null && tours.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(service.loadError!, textAlign: TextAlign.center),
-                    const SizedBox(height: 12),
-                    TextButton.icon(
-                      onPressed: service.load,
-                      icon: const Icon(Icons.refresh_rounded),
-                      label: const Text('Try again'),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
           if (tours.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(30),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      height: 90,
-                      width: 90,
-                      decoration: const BoxDecoration(
-                        color: AppColors.lightGreenPill,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.favorite_border_rounded,
-                        size: 42,
-                        color: AppColors.forestGreen,
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    const Text(
-                      'Your saved trips list is empty',
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 19,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Save the tours you love and find them here anytime.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 13,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
+            return _buildEmptyState(service);
           }
 
           return ListView.separated(
@@ -261,6 +198,77 @@ class WishlistScreen extends StatelessWidget {
             },
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(WishlistService service) {
+    final title = service.isLoading
+        ? 'Loading your saved trips…'
+        : service.loadError != null
+        ? 'Could not load saved trips'
+        : 'Your saved trips list is empty';
+    final subtitle = service.isLoading
+        ? 'Checking your account for saved tours.'
+        : service.loadError ??
+              'Save the tours you love and find them here anytime.';
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(30),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 90,
+              width: 90,
+              decoration: const BoxDecoration(
+                color: AppColors.lightGreenPill,
+                shape: BoxShape.circle,
+              ),
+              child: service.isLoading
+                  ? const Padding(
+                      padding: EdgeInsets.all(28),
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    )
+                  : Icon(
+                      service.loadError == null
+                          ? Icons.favorite_border_rounded
+                          : Icons.cloud_off_rounded,
+                      size: 42,
+                      color: AppColors.forestGreen,
+                    ),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 19,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                height: 1.5,
+              ),
+            ),
+            if (service.loadError != null && !service.isLoading) ...[
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: service.load,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Try again'),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
