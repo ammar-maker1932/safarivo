@@ -78,7 +78,9 @@ class WishlistService extends ChangeNotifier {
           notifyListeners();
         },
       );
-      final snapshot = await collection.get();
+      final snapshot = await collection.get().timeout(
+        const Duration(seconds: 8),
+      );
       if (generation != _loadGeneration ||
           FirebaseAuth.instance.currentUser?.uid != user.uid) {
         return;
@@ -97,6 +99,9 @@ class WishlistService extends ChangeNotifier {
   }
 
   String _wishlistError(Object error) {
+    if (error is TimeoutException) {
+      return 'Firebase is not responding. Check the phone’s internet connection and try again.';
+    }
     if (error is FirebaseException && error.code == 'permission-denied') {
       return 'Firebase blocked access to saved trips. Check the Firestore rules for this signed-in account.';
     }
